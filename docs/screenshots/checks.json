@@ -1,0 +1,50 @@
+[
+  {
+    "view": "home",
+    "width": 1280,
+    "overflow": false,
+    "errors": []
+  },
+  {
+    "view": "write",
+    "width": 1280,
+    "overflow": false,
+    "errors": []
+  },
+  {
+    "view": "weekly",
+    "width": 1280,
+    "overflow": false,
+    "errors": []
+  },
+  {
+    "view": "recs",
+    "width": 1280,
+    "overflow": false,
+    "errors": []
+  },
+  {
+    "view": "home",
+    "width": 390,
+    "overflow": false,
+    "errors": []
+  },
+  {
+    "view": "write",
+    "width": 390,
+    "overflow": false,
+    "errors": []
+  },
+  {
+    "view": "weekly",
+    "width": 390,
+    "overflow": false,
+    "errors": []
+  },
+  {
+    "view": "recs",
+    "width": 390,
+    "overflow": false,
+    "errors": []
+  }
+]
