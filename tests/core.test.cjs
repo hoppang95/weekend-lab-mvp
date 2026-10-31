@@ -45,3 +45,27 @@ test('search URLs encode region and activity, never fabricate local event detail
  assert.equal(new URL(links.events).searchParams.get('query'),'성북구 책 & 산책 일정');
  assert.equal(new URL(links.guide).searchParams.get('query'),'책 & 산책 초보 가이드');
 });
+test('week navigation anchors Monday across September and October demo boundaries',()=>{
+ assert.equal(C.weekStart('2026-09-01'),'2026-08-31');
+ assert.equal(C.weekStart('2026-10-31'),'2026-10-26');
+ assert.equal(C.shiftWeek('2026-08-31',1),'2026-09-07');
+ assert.equal(C.shiftWeek('2026-10-26',-1),'2026-10-19');
+});
+test('demo records cover every date from September 1 through October 31 with valid reactions',()=>{
+ const demo=C.demoRecords();
+ assert.equal(demo.length,61);assert.equal(demo[0].d,'2026-09-01');assert.equal(demo.at(-1).d,'2026-10-31');
+ assert.deepEqual(demo.map(x=>x.d),[...demo.map(x=>x.d)].sort());
+ assert.equal(new Set(demo.map(x=>x.d)).size,61);
+ for(const entry of demo){assert.equal(C.isDemoDate(entry.d),true);assert.equal(C.validateRecord(entry),null);assert.ok(entry.moods.length>=1&&entry.moods.length<=3);}
+ assert.equal(C.isDemoDate('2026-08-31'),false);assert.equal(C.isDemoDate('2026-11-01'),false);
+ const fresh=C.demoRecords();fresh[0].n='변경';assert.notEqual(C.demoRecords()[0].n,'변경');
+});
+test('install replaces records once and clear prevents automatic reinstalls',()=>{
+ const db=new Map();db.set('records',JSON.stringify([{...record,d:'2026-08-01'}]));const storage={getItem:k=>db.has(k)?db.get(k):null,setItem:(k,v)=>db.set(k,v),removeItem:k=>db.delete(k)};
+ assert.deepEqual(C.installDemoData(storage),{ok:true,installed:true,error:null});assert.equal(JSON.parse(db.get('records')).length,61);assert.equal(db.get('weekend-lab-demo-v2'),'installed');
+ assert.deepEqual(C.installDemoData(storage),{ok:true,installed:false,error:null});assert.deepEqual(C.clearDemoData(storage),{ok:true,error:null});assert.equal(db.has('records'),false);assert.equal(db.get('weekend-lab-demo-cleared-v2'),'cleared');assert.deepEqual(C.installDemoData(storage),{ok:true,installed:false,error:null});
+});
+test('install preserves existing storage when any write fails',()=>{
+ const db=new Map([['records','legacy']]);let writes=0;const storage={getItem:k=>db.has(k)?db.get(k):null,setItem:(k,v)=>{writes++;if(writes===2)throw Error('blocked');db.set(k,v);},removeItem:k=>db.delete(k)};
+ const result=C.installDemoData(storage);assert.equal(result.ok,false);assert.equal(db.get('records'),'legacy');assert.equal(db.has('weekend-lab-demo-v2'),false);
+});
