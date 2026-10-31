@@ -60,12 +60,16 @@ test('demo records cover every date from September 1 through October 31 with val
  assert.equal(C.isDemoDate('2026-08-31'),false);assert.equal(C.isDemoDate('2026-11-01'),false);
  const fresh=C.demoRecords();fresh[0].n='변경';assert.notEqual(C.demoRecords()[0].n,'변경');
 });
-test('install replaces records once and clear prevents automatic reinstalls',()=>{
- const db=new Map();db.set('records',JSON.stringify([{...record,d:'2026-08-01'}]));const storage={getItem:k=>db.has(k)?db.get(k):null,setItem:(k,v)=>db.set(k,v),removeItem:k=>db.delete(k)};
- assert.deepEqual(C.installDemoData(storage),{ok:true,installed:true,error:null});assert.equal(JSON.parse(db.get('records')).length,61);assert.equal(db.get('weekend-lab-demo-v2'),'installed');
- assert.deepEqual(C.installDemoData(storage),{ok:true,installed:false,error:null});assert.deepEqual(C.clearDemoData(storage),{ok:true,error:null});assert.equal(db.has('records'),false);assert.equal(db.get('weekend-lab-demo-cleared-v2'),'cleared');assert.deepEqual(C.installDemoData(storage),{ok:true,installed:false,error:null});
+test('demo records carry explicit provenance rather than relying on their date',()=>{
+ assert.ok(C.demoRecords().every(C.isDemoRecord));
+ assert.equal(C.isDemoRecord({...record,d:'2026-09-15'}),false);
 });
-test('install preserves existing storage when any write fails',()=>{
- const db=new Map([['records','legacy']]);let writes=0;const storage={getItem:k=>db.has(k)?db.get(k):null,setItem:(k,v)=>{writes++;if(writes===2)throw Error('blocked');db.set(k,v);},removeItem:k=>db.delete(k)};
- const result=C.installDemoData(storage);assert.equal(result.ok,false);assert.equal(db.get('records'),'legacy');assert.equal(db.has('weekend-lab-demo-v2'),false);
+test('install and clear use one records envelope and preserve user records',()=>{
+ const db=new Map([['records',JSON.stringify([{...record,d:'2026-08-01'}])]]);const storage={getItem:k=>db.has(k)?db.get(k):null,setItem:(k,v)=>db.set(k,v),removeItem:k=>db.delete(k)};
+ assert.deepEqual(C.installDemoData(storage),{ok:true,installed:true,error:null});const installed=JSON.parse(db.get('records'));assert.equal(installed.demoState,'installed');assert.equal(installed.records.length,61);assert.ok(installed.records.every(C.isDemoRecord));
+ assert.deepEqual(C.installDemoData(storage),{ok:true,installed:false,error:null});const user={...record,d:'2026-09-15'};C.saveRecords(storage,[...C.readRecords(storage).records,user]);assert.deepEqual(C.clearDemoData(storage),{ok:true,error:null});const cleared=C.readRecords(storage),clearedState=C.readDemoState(storage);assert.equal(clearedState.demoState,'cleared');assert.deepEqual(cleared.records,[user]);assert.deepEqual(C.installDemoData(storage),{ok:true,installed:false,error:null});
+});
+test('failed install leaves the raw records value unchanged even when recovery writes are unavailable',()=>{
+ const db=new Map([['records','legacy']]);const storage={getItem:k=>db.has(k)?db.get(k):null,setItem:()=>{throw Error('blocked');},removeItem:()=>{throw Error('blocked');}};
+ const result=C.installDemoData(storage);assert.equal(result.ok,false);assert.equal(db.get('records'),'legacy');
 });

@@ -5,7 +5,7 @@
 - Selected week navigation: previous week, next week, and return to current week
 - Browser history restores the selected week and record editing target
 - One-time local example data installation for 2026-09-01 through 2026-10-31
-- Explicit example-data deletion and permanent no-reinstall marker
+- Explicit example-data deletion and permanent no-reinstall state stored atomically with the records
 - Local-date calculations around the partial September and October boundary weeks
 
 ## Automated verification
@@ -16,13 +16,13 @@ Command run from the feature worktree:
     node --check app.js
     node --check core.js
 
-Result: 20 tests passed, 0 failed.
+Result: 21 tests passed, 0 failed.
 
 Coverage includes:
 
 - Monday anchors for 2026-08-31 and 2026-10-26, and week shifts without UTC date drift
 - Exactly 61 valid, mutable-per-call example records covering every date from 2026-09-01 through 2026-10-31
-- One-time replacement, failed-write rollback, explicit deletion, and no automatic reinstall after deletion
+- One-time replacement stored as one atomic `records` envelope, explicit deletion that preserves later user records, and no automatic reinstall after deletion
 - Weekly navigation, history restoration, future-date write prevention, and visible example-data controls
 - Existing record editing, malformed storage recovery, quota failure preservation, search-link encoding, inert user text, and keyboard/mobile behavior
 
