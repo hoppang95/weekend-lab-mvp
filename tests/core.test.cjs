@@ -73,3 +73,29 @@ test('failed install leaves the raw records value unchanged even when recovery w
  const db=new Map([['records','legacy']]);const storage={getItem:k=>db.has(k)?db.get(k):null,setItem:()=>{throw Error('blocked');},removeItem:()=>{throw Error('blocked');}};
  const result=C.installDemoData(storage);assert.equal(result.ok,false);assert.equal(db.get('records'),'legacy');
 });
+const plan=(id,name='독립서점 북토크')=>({id,activityName:name,category:'a',recommendedAt:'2026-10-29',outcome:null});
+const outcome={date:'2026-10-29',review:'책 이야기를 나눴다',moods:['호기심'],rating:'새롭고 좋았음'};
+test('follow-up plans keep separate stable IDs and edit one outcome without duplicating',()=>{
+ const first=C.addPlan([],plan('one'));const second=C.addPlan(first,plan('two','사진 산책'));
+ assert.equal(second.length,2);assert.equal(C.addPlan(second,plan('three')).length,2);
+ const completed=C.completePlan(second,'one',outcome);assert.deepEqual(completed.find(x=>x.id==='one').outcome,outcome);assert.equal(completed.find(x=>x.id==='two').outcome,null);
+ const edited=C.completePlan(completed,'one',{...outcome,date:'2026-10-28',review:'다른 후기'});assert.equal(edited.length,2);assert.equal(edited[0].outcome.date,'2026-10-28');assert.equal(second[0].outcome,null);
+});
+test('follow-up validation requires a real nonfuture date, review, feeling and rating',()=>{
+ assert.equal(C.validateOutcome(outcome,'2026-10-29'),null);
+ for(const change of [{date:'2026-10-30'},{date:'2026-02-30'},{review:'  '},{moods:[]},{moods:['없는 기분']},{rating:''}])assert.ok(C.validateOutcome({...outcome,...change},'2026-10-29'));
+});
+test('follow-up storage protects malformed data and never claims a failed write',()=>{
+ const db=new Map();const storage={getItem:k=>db.get(k)??null,setItem:(k,v)=>db.set(k,v)};
+ assert.deepEqual(C.readPlans(storage),{plans:[],error:null});assert.equal(C.savePlans(storage,[plan('one')]).ok,true);assert.deepEqual(C.readPlans(storage).plans,[plan('one')]);assert.equal(db.has('records'),false);
+ db.set('weekend-plans','{broken');assert.ok(C.readPlans(storage).error);assert.equal(C.savePlans(storage,[plan('two')]).ok,false);assert.equal(db.get('weekend-plans'),'{broken');
+ assert.equal(C.savePlans({getItem:()=>null,setItem:()=>{throw Error('quota')}},[plan('one')]).ok,false);
+ assert.ok(C.readPlans({getItem:()=>{throw Error('blocked')}}).error);
+});
+test('completed follow-up affects recommendations, pending choices do not',()=>{
+ const base=C.recommend([],0);assert.deepEqual(C.recommend([],0,[plan('one')]),base);
+ const negative=C.completePlan([plan('one')],'one',{...outcome,rating:'다시 하고 싶지 않음'});
+ assert.ok(![...C.recommend([],0,negative).a,...C.recommend([],0,negative).b].some(x=>x.name==='독립서점 북토크'));
+ const positive=C.completePlan([plan('dance','리듬 댄스 입문')],'dance',{...outcome,moods:['즐거움']});
+ assert.notDeepEqual(C.recommend([],0,positive).a.map(x=>x.name),base.a.map(x=>x.name));
+});
