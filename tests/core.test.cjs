@@ -99,3 +99,16 @@ test('completed follow-up affects recommendations, pending choices do not',()=>{
  const positive=C.completePlan([plan('dance','리듬 댄스 입문')],'dance',{...outcome,moods:['즐거움']});
  assert.notDeepEqual(C.recommend([],0,positive).a.map(x=>x.name),base.a.map(x=>x.name));
 });
+test('future-dated stored outcomes are rejected without overwriting raw storage',()=>{
+ const raw=JSON.stringify([{...plan('future'),outcome:{...outcome,date:'2099-01-01'}}]);const storage={getItem:()=>raw,setItem(){throw Error('unexpected write');}};
+ assert.ok(C.readPlans(storage).error);assert.equal(C.savePlans(storage,[plan('another')]).ok,false);
+});
+test('positive completed experience changes suggestions even when example data saturates all mood tags',()=>{
+ const demo=C.demoRecords(),positive=C.completePlan([plan('dance','리듬 댄스 입문')],'dance',{...outcome,moods:['즐거움']});
+ assert.notDeepEqual(C.recommend(demo,0,positive).a.map(x=>x.name),C.recommend(demo,0).a.map(x=>x.name));
+});
+test('negative feedback excludes the originally recommended candidate after activity title changes',()=>{
+ const changed={...plan('one','다른 춤'),recommendedName:'독립서점 북토크'};
+ const negative=C.completePlan([changed],'one',{...outcome,rating:'다시 하고 싶지 않음'});
+ assert.ok(![...C.recommend([],0,negative).a,...C.recommend([],0,negative).b].some(x=>x.name==='독립서점 북토크'));
+});
