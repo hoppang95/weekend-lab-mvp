@@ -112,3 +112,30 @@ test('negative feedback excludes the originally recommended candidate after acti
  const negative=C.completePlan([changed],'one',{...outcome,rating:'다시 하고 싶지 않음'});
  assert.ok(![...C.recommend([],0,negative).a,...C.recommend([],0,negative).b].some(x=>x.name==='독립서점 북토크'));
 });
+
+test('AI snapshot includes only actual daily and completed experiences with original review',()=>{
+ const actual={...record,d:'2026-09-15'},completed={...plan('done','도자기 만들기'),outcome:{...outcome,review:'친구와 갔고 흙을 만지는 시간이 좋았다'}};
+ const entries=C.aiEntries([C.demoRecords()[0],actual],[plan('pending'),completed]);
+ assert.deepEqual(entries,[
+  {key:'daily:2026-09-15',date:'2026-09-15',activityName:'독립서점 북토크',moods:['호기심'],rating:'새롭고 좋았음'},
+  {key:'plan:done',date:'2026-10-29',activityName:'도자기 만들기',moods:['호기심'],rating:'새롭고 좋았음',review:'친구와 갔고 흙을 만지는 시간이 좋았다'}
+ ]);
+});
+test('AI change detection sends full, no, or only added records without hiding edits and deletions',async()=>{
+ const first=[{key:'daily:1',date:'2026-10-28',activityName:'서점',moods:['호기심'],rating:'새롭고 좋았음'}];
+ const initial=await C.aiChanges(null,first,'');assert.equal(initial.mode,'initial');assert.deepEqual(initial.entriesToSend,first);
+ const same=await C.aiChanges(initial.fingerprints,first,'요약');assert.equal(same.mode,'refresh');assert.deepEqual(same.entriesToSend,[]);
+ const added={key:'plan:new',date:'2026-10-29',activityName:'도자기',review:'흙이 좋았다',moods:['뿌듯함'],rating:'자주 하고 싶음'};
+ const append=await C.aiChanges(initial.fingerprints,[...first,added],'요약');assert.equal(append.mode,'append');assert.deepEqual(append.entriesToSend,[added]);
+ assert.equal((await C.aiChanges(append.fingerprints,[{...first[0],rating:'다시 하고 싶지 않음'},added],'요약')).mode,'initial');
+ assert.equal((await C.aiChanges(append.fingerprints,[added],'요약')).mode,'initial');
+ assert.equal((await C.aiChanges(initial.fingerprints,first,'')).mode,'initial');
+});
+test('AI cache can be read and cleared without mutating journals, and invalid cache is protected',()=>{
+ const db=new Map([['records','historic'],['weekend-plans','plans']]);const storage={getItem:k=>db.get(k)??null,setItem:(k,v)=>db.set(k,v),removeItem:k=>db.delete(k)};
+ const cache={version:1,digest:'서점 좋아함',fingerprints:{'daily:1':'hash'},result:{a:[],b:[]},usage:{input_tokens:42,output_tokens:23}};
+ assert.deepEqual(C.readAICache(storage),{cache:null,error:null});assert.equal(C.saveAICache(storage,cache).ok,true);assert.deepEqual(C.readAICache(storage).cache,cache);
+ db.set('weekend-ai-cache','{broken');assert.ok(C.readAICache(storage).error);assert.equal(C.saveAICache(storage,cache).ok,false);assert.equal(db.get('weekend-ai-cache'),'{broken');
+ assert.equal(C.clearAICache(storage).ok,true);assert.equal(db.has('weekend-ai-cache'),false);assert.equal(db.get('records'),'historic');assert.equal(db.get('weekend-plans'),'plans');
+ assert.equal(C.saveAICache({getItem:()=>null,setItem:()=>{throw Error('quota')}},cache).ok,false);
+});
