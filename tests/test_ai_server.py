@@ -112,6 +112,12 @@ class ServerTests(unittest.TestCase):
         self.assertEqual(FakeUpstream.requests[0]['store'], False)
         self.assertEqual(FakeUpstream.requests[0]['text']['format']['type'], 'json_schema')
 
+    def test_legacy_actual_record_without_rating_is_not_silently_dropped(self):
+        entry = {'key': 'daily:2026-10-28', 'date': '2026-10-28', 'activityName': '오래된 서점 기록', 'moods': [], 'rating': ''}
+        status, _ = self.post({'mode': 'initial', 'entries': [entry]})
+        self.assertEqual(status, 200)
+        self.assertIn('오래된 서점 기록', json.dumps(FakeUpstream.requests[0], ensure_ascii=False))
+
     def test_refresh_and_append_only_send_digest_and_new_entries(self):
         self.post({'mode': 'refresh', 'digest': '조용한 활동', 'previousNames': ['책방']})
         self.assertIn('조용한 활동', json.dumps(FakeUpstream.requests[0], ensure_ascii=False))

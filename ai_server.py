@@ -26,7 +26,7 @@ def entries_valid(entries):
     for entry in entries:
         if not isinstance(entry, dict) or set(entry) - {'key', 'date', 'activityName', 'moods', 'rating', 'review'}:
             return False
-        if not (text(entry.get('key'), 150) and text(entry.get('activityName'), 300) and text(entry.get('rating'), 100)):
+        if not (text(entry.get('key'), 150) and text(entry.get('activityName'), 300) and isinstance(entry.get('rating'), str) and len(entry['rating']) <= 100):
             return False
         if not isinstance(entry.get('date'), str) or not re.fullmatch(r'\d{4}-\d{2}-\d{2}', entry['date']):
             return False
