@@ -1,0 +1,139 @@
+import json
+import threading
+import unittest
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.error import HTTPError
+from urllib.request import Request, urlopen
+
+import ai_server
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def suggestion(name):
+    return {'name': name, 'description': '작은 활동', 'reason': '기록을 참고한 제안', 'variants': [name + ' 1', name + ' 2', name + ' 3']}
+
+
+def response_data():
+    return {'summary': '흙을 만지고 친구와 활동하는 것을 좋아함', 'a': [suggestion('도자기'), suggestion('책방'), suggestion('산책')], 'b': [suggestion('댄스'), suggestion('식물'), suggestion('그림')]}
+
+
+class FakeUpstream(BaseHTTPRequestHandler):
+    requests = []
+    output = None
+    status = 200
+
+    def do_POST(self):
+        body = self.rfile.read(int(self.headers['Content-Length']))
+        self.requests.append(json.loads(body))
+        data = self.output if self.output is not None else {'status': 'completed', 'output': [{'type': 'message', 'content': [{'type': 'output_text', 'text': json.dumps(response_data())}]}], 'usage': {'input_tokens': 123, 'output_tokens': 45}}
+        raw = json.dumps(data).encode()
+        self.send_response(self.status)
+        self.send_header('Content-Type', 'application/json')
+        self.send_header('Content-Length', str(len(raw)))
+        self.end_headers()
+        self.wfile.write(raw)
+
+    def log_message(self, *_):
+        pass
+
+
+class ServerTests(unittest.TestCase):
+    def setUp(self):
+        FakeUpstream.requests = []
+        FakeUpstream.output = None
+        FakeUpstream.status = 200
+        self.upstream = ThreadingHTTPServer(('127.0.0.1', 0), FakeUpstream)
+        self.upstream_thread = threading.Thread(target=self.upstream.serve_forever, daemon=True)
+        self.upstream_thread.start()
+        upstream_url = f'http://127.0.0.1:{self.upstream.server_port}/v1/responses'
+        self.server = ai_server.create_server(port=0, root=ROOT, api_key='test-key', api_url=upstream_url)
+        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
+        self.thread.start()
+        self.origin = f'http://127.0.0.1:{self.server.server_port}'
+
+    def tearDown(self):
+        for server, thread in [(self.server, self.thread), (self.upstream, self.upstream_thread)]:
+            server.shutdown()
+            server.server_close()
+            thread.join(timeout=2)
+
+    def post(self, data, origin=None, content_type='application/json'):
+        raw = json.dumps(data).encode()
+        req = Request(self.origin + '/api/recommend', raw, {'Content-Type': content_type, 'Origin': self.origin if origin is None else origin})
+        try:
+            with urlopen(req, timeout=5) as res:
+                return res.status, json.load(res)
+        except HTTPError as err:
+            with err:
+                return err.code, json.load(err)
+
+    def test_serves_static_app_only_not_repo_files(self):
+        with urlopen(self.origin + '/', timeout=5) as res:
+            self.assertIn(b'WEEKEND LAB', res.read())
+        with self.assertRaises(HTTPError) as caught:
+            urlopen(self.origin + '/docs/ai-feature-roadmap.md', timeout=5)
+        caught.exception.close()
+
+    def test_requires_same_origin_json_and_bounded_body(self):
+        self.assertEqual(self.post({'mode': 'refresh', 'digest': '취향'}, origin='https://attacker.invalid')[0], 403)
+        self.assertEqual(self.post({'mode': 'refresh', 'digest': '취향'}, content_type='text/plain')[0], 415)
+        self.assertEqual(self.post({'mode': 'refresh', 'digest': 'x' * 1100000})[0], 413)
+        self.assertEqual(FakeUpstream.requests, [])
+
+    def test_key_missing_returns_explicit_error_without_contacting_provider(self):
+        self.server.api_key = ''
+        status, body = self.post({'mode': 'initial', 'entries': []})
+        self.assertEqual(status, 503)
+        self.assertIn('key_missing', body['error'])
+        self.assertEqual(FakeUpstream.requests, [])
+
+    def test_initial_sends_full_review_and_reports_usage(self):
+        entry = {'key': 'plan:p1', 'date': '2026-10-28', 'activityName': '도자기', 'moods': ['뿌듯함'], 'rating': '자주 하고 싶음', 'review': '친구와 갔는데 흙을 빚는 게 특히 좋았다'}
+        status, body = self.post({'mode': 'initial', 'entries': [entry]})
+        self.assertEqual(status, 200)
+        self.assertEqual(body['usage'], {'input_tokens': 123, 'output_tokens': 45})
+        self.assertEqual(len(body['a']), 3)
+        self.assertEqual(len(body['a'][0]['variants']), 3)
+        self.assertIn(entry['review'], json.dumps(FakeUpstream.requests[0], ensure_ascii=False))
+        self.assertEqual(FakeUpstream.requests[0]['store'], False)
+        self.assertEqual(FakeUpstream.requests[0]['text']['format']['type'], 'json_schema')
+
+    def test_refresh_and_append_only_send_digest_and_new_entries(self):
+        self.post({'mode': 'refresh', 'digest': '조용한 활동', 'previousNames': ['책방']})
+        self.assertIn('조용한 활동', json.dumps(FakeUpstream.requests[0], ensure_ascii=False))
+        self.assertNotIn('친구와 갔는데', json.dumps(FakeUpstream.requests[0], ensure_ascii=False))
+        new = {'key': 'daily:2026-10-29', 'date': '2026-10-29', 'activityName': '식물 가꾸기', 'moods': ['편안함'], 'rating': '가끔 하면 좋음'}
+        self.post({'mode': 'append', 'digest': '조용한 활동', 'entries': [new]})
+        self.assertIn('식물 가꾸기', json.dumps(FakeUpstream.requests[1], ensure_ascii=False))
+        self.assertNotIn('친구와 갔는데', json.dumps(FakeUpstream.requests[1], ensure_ascii=False))
+
+    def test_rejects_upstream_failure_refusal_and_bad_structure(self):
+        FakeUpstream.status = 502
+        self.assertEqual(self.post({'mode': 'initial', 'entries': []})[0], 502)
+        FakeUpstream.status = 200
+        FakeUpstream.output = {'status': 'incomplete', 'output': [], 'usage': {}}
+        self.assertEqual(self.post({'mode': 'initial', 'entries': []})[0], 502)
+        FakeUpstream.output = {'status': 'completed', 'output': [{'type': 'message', 'content': [{'type': 'refusal', 'refusal': 'no'}]}], 'usage': {}}
+        self.assertEqual(self.post({'mode': 'initial', 'entries': []})[0], 502)
+        FakeUpstream.output = {'status': 'completed', 'output': [{'type': 'message', 'content': [{'type': 'output_text', 'text': '{wrong'}]}], 'usage': {'input_tokens': 1, 'output_tokens': 2}}
+        self.assertEqual(self.post({'mode': 'initial', 'entries': []})[0], 502)
+        bad = response_data()
+        bad['a'][0]['variants'] = ['중복', '중복', '다름']
+        FakeUpstream.output['output'][0]['content'][0]['text'] = json.dumps(bad)
+        self.assertEqual(self.post({'mode': 'initial', 'entries': []})[0], 502)
+
+    def test_html_like_text_is_data_and_invalid_input_is_rejected(self):
+        value = response_data()
+        value['a'][0]['name'] = '<img src=x onerror=alert(1)>'
+        FakeUpstream.output = {'status': 'completed', 'output': [{'type': 'message', 'content': [{'type': 'output_text', 'text': json.dumps(value)}]}], 'usage': {'input_tokens': 1, 'output_tokens': 2}}
+        status, body = self.post({'mode': 'refresh', 'digest': '요약'})
+        self.assertEqual(status, 200)
+        self.assertEqual(body['a'][0]['name'], '<img src=x onerror=alert(1)>')
+        self.assertEqual(self.post({'mode': 'refresh', 'digest': ''})[0], 400)
+        self.assertEqual(self.post({'mode': 'initial', 'entries': [{'review': 'missing required fields'}]})[0], 400)
+
+
+if __name__ == '__main__':
+    unittest.main()
