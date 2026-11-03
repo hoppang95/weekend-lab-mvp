@@ -1,4 +1,5 @@
 import json
+from http.client import HTTPConnection
 import threading
 import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -79,7 +80,18 @@ class ServerTests(unittest.TestCase):
     def test_requires_same_origin_json_and_bounded_body(self):
         self.assertEqual(self.post({'mode': 'refresh', 'digest': '취향'}, origin='https://attacker.invalid')[0], 403)
         self.assertEqual(self.post({'mode': 'refresh', 'digest': '취향'}, content_type='text/plain')[0], 415)
-        self.assertEqual(self.post({'mode': 'refresh', 'digest': 'x' * 1100000})[0], 413)
+        # The server rejects on Content-Length before reading the body; avoid a client-side
+        # BrokenPipe race from uploading a megabyte while the server closes the socket.
+        connection = HTTPConnection('127.0.0.1', self.server.server_port, timeout=5)
+        try:
+            connection.putrequest('POST', '/api/recommend')
+            connection.putheader('Content-Type', 'application/json')
+            connection.putheader('Origin', self.origin)
+            connection.putheader('Content-Length', '1100000')
+            connection.endheaders()
+            self.assertEqual(connection.getresponse().status, 413)
+        finally:
+            connection.close()
         self.assertEqual(FakeUpstream.requests, [])
 
     def test_key_missing_returns_explicit_error_without_contacting_provider(self):
