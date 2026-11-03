@@ -97,3 +97,28 @@ test('missing key and malformed model result give recoverable errors and never w
  mode='malformed';await page.getByRole('button',{name:'AI 추천받기',exact:true}).click();await page.locator('#ai-error').getByText(/응답.*확인/).waitFor();assert.equal(await page.evaluate(()=>localStorage.getItem('weekend-ai-cache')),null);assert.equal(requests.length,2);
  }finally{await context.close();}
 });
+
+test('structurally unusable cached result can be reset after clicking AI',async()=>{
+ const {page,context,requests}=await setup();try{
+  await page.evaluate(()=>localStorage.setItem('weekend-ai-cache',JSON.stringify({version:1,digest:'요약',fingerprints:{},result:{a:[null],b:[]},usage:{input_tokens:1,output_tokens:1}})));
+  await page.getByRole('button',{name:'주말 취미 추천',exact:true}).click();await page.getByRole('button',{name:'AI 추천받기',exact:true}).click();assert.equal(requests.length,0);
+  await page.getByRole('button',{name:'AI 추천 데이터 지우기',exact:true}).click();assert.equal(await page.evaluate(()=>localStorage.getItem('weekend-ai-cache')),null);
+  await page.getByRole('button',{name:'AI 추천받기',exact:true}).click();await page.locator('#ai-a h3').first().waitFor();assert.equal(requests.length,1);
+ }finally{await context.close();}
+});
+
+test('another-tab storage notification hides stale result without requesting AI',async()=>{
+ const {page,context,requests}=await setup();try{
+  await openAI(page);await page.evaluate(()=>{const plans=JSON.parse(localStorage.getItem('weekend-plans'));plans[0].outcome.review='수정된 후기';localStorage.setItem('weekend-plans',JSON.stringify(plans));window.dispatchEvent(new StorageEvent('storage',{key:'weekend-plans'}));});
+  await page.locator('#ai-error').getByText(/전체.*분석/).waitFor();assert.equal(await page.locator('#ai-results').isVisible(),false);assert.equal(await page.evaluate(()=>localStorage.getItem('weekend-ai-cache')),null);assert.equal(requests.length,1);
+ }finally{await context.close();}
+});
+
+test('another-tab edit removes stale digest before an unsuccessful rebuild',async()=>{
+ let fail=false;const {page,context,requests}=await setup({handler:async(route)=>route.fulfill({status:fail?502:200,contentType:'application/json',body:JSON.stringify(fail?{error:'provider_unavailable'}:result())})});try{
+  await openAI(page);await page.getByRole('button',{name:'처음 화면',exact:true}).click();
+  await page.evaluate(()=>{const plans=JSON.parse(localStorage.getItem('weekend-plans'));plans[0].outcome.review='이제는 싫었던 경험';localStorage.setItem('weekend-plans',JSON.stringify(plans));});
+  await page.getByRole('button',{name:'주말 취미 추천',exact:true}).click();await page.locator('#ai-error').getByText(/전체.*분석/).waitFor();assert.equal(await page.locator('#ai-results').isVisible(),false);assert.equal(await page.evaluate(()=>localStorage.getItem('weekend-ai-cache')),null);
+  fail=true;await page.getByRole('button',{name:'AI 추천받기',exact:true}).click();await page.locator('#ai-error').getByText(/실패/).waitFor();assert.equal(requests.at(-1).mode,'initial');assert.equal(await page.evaluate(()=>localStorage.getItem('weekend-ai-cache')),null);
+ }finally{await context.close();}
+});

@@ -40,6 +40,27 @@ def entries_valid(entries):
     return True
 
 
+def request_over_capacity(data):
+    if not isinstance(data, dict):
+        return False
+    entries = data.get('entries')
+    if isinstance(entries, list):
+        if len(entries) > 5000:
+            return True
+        for entry in entries:
+            if not isinstance(entry, dict):
+                continue
+            if any(isinstance(entry.get(field), str) and len(entry[field]) > limit for field, limit in
+                   (('key', 150), ('activityName', 300), ('rating', 100), ('review', 10000))):
+                return True
+            moods = entry.get('moods')
+            if isinstance(moods, list) and (len(moods) > 20 or any(isinstance(m, str) and len(m) > 100 for m in moods)):
+                return True
+    names = data.get('previousNames')
+    return (isinstance(data.get('digest'), str) and len(data['digest']) > 5000 or
+            isinstance(names, list) and (len(names) > 30 or any(isinstance(n, str) and len(n) > 300 for n in names)))
+
+
 def request_valid(data):
     if not isinstance(data, dict) or set(data) - {'mode', 'entries', 'digest', 'previousNames'}:
         return False
@@ -117,6 +138,9 @@ def request_openai(server, data):
         output = json.loads(raw)
         if output.get('status') != 'completed':
             raise ValueError('incomplete')
+        if any(part.get('type') == 'refusal' for msg in output.get('output', []) if msg.get('type') == 'message'
+               for part in msg.get('content', [])):
+            raise ValueError('refusal')
         pieces = [part.get('text') for msg in output.get('output', []) if msg.get('type') == 'message'
                   for part in msg.get('content', []) if part.get('type') == 'output_text']
         if len(pieces) != 1:
@@ -189,6 +213,9 @@ class Handler(BaseHTTPRequestHandler):
             data = json.loads(self.rfile.read(size))
         except (UnicodeDecodeError, json.JSONDecodeError):
             self._json(400, {'error': 'invalid_request'})
+            return
+        if request_over_capacity(data):
+            self._json(413, {'error': 'request_too_large'})
             return
         if not request_valid(data):
             self._json(400, {'error': 'invalid_request'})

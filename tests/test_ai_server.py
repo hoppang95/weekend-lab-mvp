@@ -142,6 +142,22 @@ class ServerTests(unittest.TestCase):
         FakeUpstream.output['output'][0]['content'][0]['text'] = json.dumps(bad)
         self.assertEqual(self.post({'mode': 'initial', 'entries': []})[0], 502)
 
+    def test_capacity_limits_explain_full_history_cannot_be_processed(self):
+        entry = {'key': 'plan:p1', 'date': '2026-10-28', 'activityName': '도자기', 'moods': [], 'rating': '', 'review': '가' * 10001}
+        status, body = self.post({'mode': 'initial', 'entries': [entry]})
+        self.assertEqual((status, body['error']), (413, 'request_too_large'))
+        self.assertEqual(FakeUpstream.requests, [])
+        many = [{'key': f'daily:{i}', 'date': '2026-10-28', 'activityName': '산책', 'moods': [], 'rating': ''} for i in range(5001)]
+        status, body = self.post({'mode': 'initial', 'entries': many})
+        self.assertEqual((status, body['error']), (413, 'request_too_large'))
+        self.assertEqual(FakeUpstream.requests, [])
+
+    def test_rejects_mixed_refusal_and_valid_output(self):
+        FakeUpstream.output = {'status': 'completed', 'output': [{'type': 'message', 'content': [
+            {'type': 'output_text', 'text': json.dumps(response_data())}, {'type': 'refusal', 'refusal': 'no'}
+        ]}], 'usage': {'input_tokens': 1, 'output_tokens': 2}}
+        self.assertEqual(self.post({'mode': 'initial', 'entries': []})[0], 502)
+
     def test_html_like_text_is_data_and_invalid_input_is_rejected(self):
         value = response_data()
         value['a'][0]['name'] = '<img src=x onerror=alert(1)>'
