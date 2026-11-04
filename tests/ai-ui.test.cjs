@@ -10,11 +10,12 @@ const demo={d:'2026-10-27',n:'가짜 예시',moods:['편안함'],rating:'가끔 
 const completed={id:'p1',activityName:'도자기 만들기',category:'a',recommendedAt:'2026-10-27',outcome:{date:'2026-10-28',review:'친구와 흙을 만지는 시간이 좋았다',moods:['뿌듯함'],rating:'자주 하고 싶음'}};
 function item(name){return {name,description:'작은 활동',reason:'기록에서 좋아한 경험과 연결',variants:[`${name} 손으로 해보기`,`${name} 천천히 해보기`,`${name} 색다르게 해보기`]};}
 function result(){return {summary:'손으로 만드는 활동을 좋아함',a:[item('도자기'),item('책방'),item('산책')],b:[item('댄스'),item('식물'),item('그림')],usage:{input_tokens:321,output_tokens:123}};}
-async function setup({records=[actual,demo],plans=[completed],response=result(),handler}={}){
+async function setup({records=[actual,demo],plans=[completed],response=result(),handler,provider=()=> 'openai'}={}){
  const context=await browser.newContext({viewport:{width:1280,height:900},timezoneId:'Asia/Seoul'}),page=await context.newPage(),requests=[];
  page.setDefaultTimeout(2500);
  await page.addInitScript(({records,plans})=>{if(!sessionStorage.aiSeeded){localStorage.setItem('records',JSON.stringify({records,demoState:'cleared'}));localStorage.setItem('weekend-plans',JSON.stringify(plans));sessionStorage.aiSeeded='1';}}, {records,plans});
  await page.clock.install({time:new Date('2026-10-29T09:00:00+09:00')});
+ await page.route('**/api/provider',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({provider:provider()})}));
  await page.route('**/api/recommend',async route=>{const body=route.request().postDataJSON();requests.push(body);if(handler)return handler(route,body);await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(response)});});
  await page.goto(base);return {page,context,requests};
 }
@@ -37,6 +38,19 @@ test('opt-in first call sends only actual original reviews and reveals 3+1 choic
   await page.getByRole('button',{name:'처음 화면',exact:true}).click();await page.getByRole('button',{name:'해볼 활동',exact:true}).click();await page.getByRole('button',{name:'해봤어요',exact:true}).click();await page.locator('#followup').getByLabel('경험한 날짜').fill('2026-10-28');await page.getByLabel('짧은 후기').fill('작은 그릇을 만들었다');await page.getByRole('button',{name:'주간 기록에 저장',exact:true}).click();
   await page.getByRole('button',{name:'즐거움',exact:true}).click();await page.getByLabel('새롭고 좋았음',{exact:true}).check();await page.locator('#record-submit').click();
   assert.equal(await page.locator('#record-list .memory-row').count(),4);assert.match(await page.locator('#record-list').innerText(),/서점 방문/);assert.match(await page.locator('#record-list').innerText(),/도자기 손으로 해보기/);
+ }finally{await context.close();}
+});
+
+test('Sophie is disclosed before sending and changing providers does not reuse an OpenAI digest',async()=>{
+ let active='openai';const {page,context,requests}=await setup({provider:()=>active});try{
+  await openAI(page);assert.equal((await page.evaluate(()=>JSON.parse(localStorage.getItem('weekend-ai-cache')))).provider,'openai');
+  active='sophie';await page.reload();
+  await page.locator('#ai-disclosure').getByText(/Sophie/).waitFor();
+  assert.equal(await page.locator('#ai-results').isVisible(),false);assert.equal(requests.length,1);
+  await page.getByRole('button',{name:'AI 추천받기',exact:true}).click();await page.locator('#ai-a h3').first().waitFor();
+  assert.equal(requests.length,2);assert.equal(requests[1].mode,'initial');
+  assert.ok(requests[1].entries.some(entry=>entry.review==='친구와 흙을 만지는 시간이 좋았다'));
+  assert.equal((await page.evaluate(()=>JSON.parse(localStorage.getItem('weekend-ai-cache')))).provider,'sophie');
  }finally{await context.close();}
 });
 

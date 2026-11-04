@@ -2,6 +2,7 @@ import json
 from http.client import HTTPConnection
 import threading
 import unittest
+from unittest.mock import patch
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.error import HTTPError
@@ -111,6 +112,41 @@ class ServerTests(unittest.TestCase):
         self.assertIn(entry['review'], json.dumps(FakeUpstream.requests[0], ensure_ascii=False))
         self.assertEqual(FakeUpstream.requests[0]['store'], False)
         self.assertEqual(FakeUpstream.requests[0]['text']['format']['type'], 'json_schema')
+
+    def test_sophie_uses_hermes_contract_and_keeps_token_server_side(self):
+        self.server.provider = 'sophie'
+        self.server.model = 'sophie'
+        entry = {'key': 'daily:2026-10-28', 'date': '2026-10-28', 'activityName': '독서', 'moods': ['편안함'], 'rating': '좋았음', 'review': '조용한 곳이 좋았다'}
+        status, body = self.post({'mode': 'initial', 'entries': [entry]})
+        self.assertEqual(status, 200)
+        self.assertEqual(body['usage'], {'input_tokens': 123, 'output_tokens': 45})
+        sent = FakeUpstream.requests[0]
+        self.assertEqual(sent['store'], False)
+        self.assertNotIn('text', sent)
+        self.assertEqual(sent['model'], 'sophie')
+        self.assertIn(entry['review'], sent['input'])
+        with urlopen(self.origin + '/api/provider') as res:
+            metadata = json.load(res)
+        self.assertEqual(metadata, {'provider': 'sophie'})
+        self.assertNotIn('test-key', json.dumps(metadata))
+
+    def test_sophie_factory_selects_isolated_profile_and_local_endpoint(self):
+        with patch.dict('os.environ', {'AI_PROVIDER': 'sophie', 'SOPHIE_API_KEY': 'test-key'}, clear=False):
+            app = ai_server.create_server(port=0)
+            try:
+                self.assertEqual(app.provider, 'sophie')
+                self.assertEqual(app.model, 'sophie')
+                self.assertEqual(app.api_url, 'http://127.0.0.1:8643/v1/responses')
+                self.assertEqual(app.api_key, 'test-key')
+            finally:
+                app.server_close()
+
+    def test_sophie_rejects_refusal_and_non_json_response(self):
+        self.server.provider = 'sophie'
+        FakeUpstream.output = {'status': 'completed', 'output': [{'type': 'message', 'content': [{'type': 'refusal', 'refusal': 'no'}]}], 'usage': {}}
+        self.assertEqual(self.post({'mode': 'initial', 'entries': []})[0], 502)
+        FakeUpstream.output = {'status': 'completed', 'output': [{'type': 'message', 'content': [{'type': 'output_text', 'text': '추천은 도자기입니다'}]}], 'usage': {'input_tokens': 1, 'output_tokens': 2}}
+        self.assertEqual(self.post({'mode': 'initial', 'entries': []})[0], 502)
 
     def test_legacy_actual_record_without_rating_is_not_silently_dropped(self):
         entry = {'key': 'daily:2026-10-28', 'date': '2026-10-28', 'activityName': '오래된 서점 기록', 'moods': [], 'rating': ''}

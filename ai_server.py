@@ -1,4 +1,4 @@
-"""Loopback-only static server and opt-in OpenAI recommendation proxy."""
+"""Loopback-only static server and opt-in AI recommendation proxy."""
 import json
 import mimetypes
 import os
@@ -123,11 +123,18 @@ INSTRUCTIONS = (
 )
 
 
-def request_openai(server, data):
+def request_provider(server, data):
     payload = {'model': server.model, 'store': False, 'instructions': INSTRUCTIONS,
-               'input': json.dumps(data, ensure_ascii=False, separators=(',', ':')),
-               'text': {'format': {'type': 'json_schema', 'name': 'weekend_recommendations', 'strict': True, 'schema': OUTPUT_SCHEMA}},
-               'max_output_tokens': 5000}
+               'input': json.dumps(data, ensure_ascii=False, separators=(',', ':'))}
+    if server.provider == 'sophie':
+        # Hermes accepts Responses input/instructions but not OpenAI's text.format.
+        # Validate its answer with the same result_valid() contract below.
+        payload['instructions'] += (' Return a single raw JSON object, without markdown or commentary, '
+                                    'matching this schema: ' + json.dumps(OUTPUT_SCHEMA, separators=(',', ':')))
+    else:
+        payload['text'] = {'format': {'type': 'json_schema', 'name': 'weekend_recommendations',
+                                      'strict': True, 'schema': OUTPUT_SCHEMA}}
+        payload['max_output_tokens'] = 5000
     req = Request(server.api_url, data=json.dumps(payload, ensure_ascii=False).encode('utf-8'),
                   headers={'Authorization': 'Bearer ' + server.api_key, 'Content-Type': 'application/json'})
     try:
@@ -180,6 +187,9 @@ class Handler(BaseHTTPRequestHandler):
         return host in allowed and self.headers.get('Origin') == 'http://' + host
 
     def do_GET(self):
+        if urlsplit(self.path).path == '/api/provider':
+            self._json(200, {'provider': self.server.provider})
+            return
         target = STATIC.get(urlsplit(self.path).path)
         if not target:
             self._json(404, {'error': 'not_found'})
@@ -224,24 +234,30 @@ class Handler(BaseHTTPRequestHandler):
             self._json(503, {'error': 'key_missing'})
             return
         try:
-            result = request_openai(self.server, data)
+            result = request_provider(self.server, data)
         except ValueError:
             self._json(502, {'error': 'provider_unavailable'})
             return
         self._json(200, result)
 
 
-def create_server(port=8000, root=ROOT, api_key=None, api_url='https://api.openai.com/v1/responses'):
+def create_server(port=8000, root=ROOT, api_key=None, api_url=None, provider=None):
+    provider = provider or os.environ.get('AI_PROVIDER', 'openai')
+    if provider not in {'openai', 'sophie'}:
+        raise ValueError('unsupported AI provider')
     server = ThreadingHTTPServer(('127.0.0.1', port), Handler)
     server.root = Path(root)
-    server.api_key = os.environ.get('OPENAI_API_KEY', '') if api_key is None else api_key
-    server.model = os.environ.get('OPENAI_MODEL', 'gpt-4o-mini')
-    server.api_url = api_url
+    server.provider = provider
+    env_prefix = 'SOPHIE' if provider == 'sophie' else 'OPENAI'
+    server.api_key = os.environ.get(env_prefix + '_API_KEY', '') if api_key is None else api_key
+    server.model = 'sophie' if provider == 'sophie' else os.environ.get('OPENAI_MODEL', 'gpt-4o-mini')
+    server.api_url = api_url or (os.environ.get('SOPHIE_API_URL', 'http://127.0.0.1:8643/v1/responses')
+                                 if provider == 'sophie' else 'https://api.openai.com/v1/responses')
     return server
 
 
 if __name__ == '__main__':
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 8000
     with create_server(port=port) as app:
-        print(f'WEEKEND LAB local server: http://localhost:{app.server_port}/ (AI key: {"configured" if app.api_key else "not configured"})')
+        print(f'WEEKEND LAB local server: http://localhost:{app.server_port}/ (provider: {app.provider}, AI key: {"configured" if app.api_key else "not configured"})')
         app.serve_forever()
