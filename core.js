@@ -19,6 +19,21 @@
  function readDemoState(storage){try{return {demoState:unpackRecords(storage.getItem('records')).demoState,error:null};}catch{return {demoState:null,error:'저장된 기록을 읽지 못했습니다. 원본 보호를 위해 저장을 중단했어요. 브라우저 저장 권한이나 기존 데이터를 확인한 뒤 다시 불러와 주세요.'};}}
  function saveRecords(storage,records){try{const {demoState}=typeof storage.getItem==='function'?unpackRecords(storage.getItem('records')):{demoState:null};storage.setItem('records',packRecords(records,demoState));return {ok:true,error:null};}catch{return {ok:false,error:'저장 공간 또는 브라우저 권한 문제로 저장하지 못했어요. 입력은 그대로 남아 있습니다.'};}}
  const catalog=[['독립서점 북토크','책과 이야기를 통해 새로운 관점을 만나 보세요.',['호기심','충만함','영감받음']],['테마 산책 코스','한 가지 주제를 정해 익숙한 동네를 새롭게 걸어요.',['편안함','개운함','호기심']],['브루잉 체험','향과 맛의 차이를 천천히 살펴보는 시간이에요.',['편안함','호기심','신선함']],['도자기 원데이 클래스','손으로 형태를 빚으며 작은 결과물을 남겨요.',['뿌듯함','충만함','신선함']],['드로잉 다시 시작','주변의 사물 하나를 관찰하고 그려 보세요.',['영감받음','뿌듯함','편안함']],['클라이밍 체험','내 속도로 작은 목표에 도전해 보세요.',['활기참','즐거움','뿌듯함']],['사진 산책','평소 지나치던 색과 모양을 사진으로 모아요.',['호기심','신선함','개운함']],['식물 가꾸기','작은 화분 하나부터 천천히 돌봐 보세요.',['편안함','충만함','뿌듯함']],['리듬 댄스 입문','좋아하는 음악에 맞춰 몸을 움직여 보세요.',['즐거움','활기참','설렘']],['동네 역사 탐방','늘 보던 길에 담긴 이야기를 찾아보세요.',['호기심','신선함','영감받음']],['종이 콜라주','색과 종이를 골라 나만의 장면을 만들어요.',['영감받음','즐거움','편안함']],['가벼운 스트레칭','무리하지 않고 몸을 천천히 풀어 보세요.',['개운함','편안함','활기참']]].map(([name,description,tags])=>({name,description,tags}));
+ const localChoices={
+  '독립서점 북토크':['관심 주제 북토크 찾아보기','작가와의 대화 찾아보기','친구와 북토크 가보기'],
+  '테마 산책 코스':['동네 건축 산책','시장 골목 산책','공원 사진 산책'],
+  '브루잉 체험':['핸드드립 입문 체험','원두 향 비교 체험','집에서 커피 내려보기'],
+  '도자기 원데이 클래스':['작은 접시 만들기','머그컵 만들기','손으로 그릇 빚기'],
+  '드로잉 다시 시작':['동네 풍경 스케치','식물 관찰 드로잉','친구와 짧은 드로잉'],
+  '클라이밍 체험':['실내 볼더링 기초 체험','낮은 코스에 도전하기','클라이밍 기본 동작 배우기'],
+  '사진 산책':['색을 찾는 동네 사진 산책','건축물 사진 산책','저녁 빛 사진 산책'],
+  '식물 가꾸기':['작은 허브 화분 돌보기','씨앗 심고 관찰하기','화분 분갈이 체험하기'],
+  '리듬 댄스 입문':['좋아하는 음악으로 리듬 연습','짧은 댄스 입문 수업 찾아보기','친구와 동작 맞춰보기'],
+  '동네 역사 탐방':['오래된 건물 살펴보기','동네 박물관 찾아보기','역사 안내판 따라 걷기'],
+  '종이 콜라주':['잡지 이미지 콜라주','색종이 장면 만들기','사진으로 엽서 콜라주'],
+  '가벼운 스트레칭':['아침 10분 스트레칭','목·어깨 스트레칭','산책 후 다리 스트레칭']
+ };
+ function localVariants(name){return Object.prototype.hasOwnProperty.call(localChoices,name)?[...localChoices[name]]:[];}
  const demoActivities=['아침 산책으로 동네를 새롭게 걸었다','독립서점에서 마음에 드는 책을 골랐다','처음 가 본 카페에서 천천히 글을 썼다','집에서 드립커피를 내려 마셨다','짧은 드로잉으로 창밖 풍경을 그렸다','가벼운 스트레칭으로 몸을 풀었다','사진을 찍으며 골목길을 걸었다','작은 화분을 손질했다','좋아하는 음악을 들으며 리듬을 따라갔다','동네의 오래된 건물을 찾아봤다','색종이로 작은 콜라주를 만들었다','처음 보는 영화를 감상했다','친구와 새로운 식당에서 대화를 나눴다','도서관에서 관심 있는 분야를 읽었다','저녁에 한강을 따라 천천히 걸었다'];
  function demoRecords(){const start=dateAtNoon('2026-09-01'),end=dateAtNoon('2026-10-31'),data=[];for(let i=0,day=new Date(start);day<=end;i++,day.setDate(day.getDate()+1)){const tags=catalog[i%catalog.length].tags,feelings=tags.slice(0,i%5===0?3:(i%3===0?2:1));data.push({d:localDate(day),n:demoActivities[i%demoActivities.length],moods:feelings,rating:ratings[i%ratings.length],demo:true});}return data;}
  function isDemoRecord(record){return record?.demo===true;}
@@ -47,5 +62,5 @@
  function readAICache(storage){try{const raw=storage.getItem(aiCacheKey);if(raw===null)return {cache:null,error:null};const cache=JSON.parse(raw);if(!validAICache(cache))throw Error('invalid AI cache');return {cache,error:null};}catch{return {cache:null,error:'AI 추천 데이터를 읽지 못했어요. 원본 보호를 위해 자동으로 덮어쓰지 않습니다. AI 추천 데이터만 지운 뒤 다시 시도해 주세요.'};}}
  function saveAICache(storage,cache){try{if(readAICache(storage).error||!validAICache(cache))throw Error('invalid AI cache');storage.setItem(aiCacheKey,JSON.stringify(cache));return {ok:true,error:null};}catch{return {ok:false,error:'AI 추천 데이터를 저장하지 못했어요. 기존 기록은 그대로 유지됩니다.'};}}
  function clearAICache(storage){try{storage.removeItem(aiCacheKey);return {ok:true,error:null};}catch{return {ok:false,error:'AI 추천 데이터를 지우지 못했어요. 브라우저 저장 권한을 확인해 주세요.'};}}
- return {moodGroups,moods,ratings,localDate,weekStart,shiftWeek,weekDates,validDate,validateRecord,upsertRecord,readRecords,readDemoState,saveRecords,isDemoDate,isDemoRecord,demoRecords,installDemoData,clearDemoData,readPlans,savePlans,addPlan,completePlan,validateOutcome,recommend,searchLinks,aiEntries,aiChanges,readAICache,saveAICache,clearAICache};
+ return {moodGroups,moods,ratings,localDate,weekStart,shiftWeek,weekDates,validDate,validateRecord,upsertRecord,readRecords,readDemoState,saveRecords,isDemoDate,isDemoRecord,demoRecords,installDemoData,clearDemoData,readPlans,savePlans,addPlan,completePlan,validateOutcome,recommend,localVariants,searchLinks,aiEntries,aiChanges,readAICache,saveAICache,clearAICache};
 });

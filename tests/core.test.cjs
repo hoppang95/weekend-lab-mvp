@@ -39,6 +39,12 @@ test('recommendations explain limited data, change alternatives, and exclude dis
  assert.ok(![...bad.a,...bad.b].some(x=>x.name==='독립서점 북토크'));
  const positive=C.recommend([record],0);assert.match(positive.a[0].reason,/호기심|북토크/);
 });
+test('every local recommendation offers three distinct concrete activities without changing its theme',()=>{
+ const C=require('../core.js');for(const topic of [...C.recommend([],0).a,...C.recommend([],0).b,...C.recommend([],1).a,...C.recommend([],1).b]){
+  const variants=C.localVariants(topic.name);assert.equal(variants.length,3,topic.name);assert.equal(new Set(variants).size,3);assert.ok(variants.every(name=>name!==topic.name&&name.trim()),topic.name);
+ }
+ assert.deepEqual(C.localVariants('도자기 원데이 클래스'),['작은 접시 만들기','머그컵 만들기','손으로 그릇 빚기']);assert.deepEqual(C.localVariants('__proto__'),[]);
+});
 test('search URLs encode region and activity, never fabricate local event details',()=>{
  const links=C.searchLinks('책 & 산책','성북구');
  assert.equal(new URL(links.places).searchParams.get('query'),'성북구 책 & 산책 장소');
