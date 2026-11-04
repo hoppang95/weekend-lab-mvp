@@ -21,6 +21,16 @@ async function setup({records=[actual,demo],plans=[completed],response=result(),
 }
 async function openAI(page){await page.getByRole('button',{name:'주말 취미 추천',exact:true}).click();await page.getByRole('button',{name:'AI 추천받기',exact:true}).click();await page.locator('#ai-a h3').first().waitFor();}
 
+test('recommendation screen keeps only the AI section; opening it sends no journal',async()=>{
+ const {page,context,requests}=await setup();try{
+  await page.getByRole('button',{name:'주말 취미 추천',exact:true}).click();
+  assert.equal(await page.locator('#recs .ai-panel').count(),1);
+  assert.equal(await page.locator('#a, #b, #refresh-a, #refresh-b').count(),0);
+  assert.doesNotMatch(await page.locator('#recs').innerText(),/로컬 규칙 기반 활동 아이디어/);
+  assert.equal(requests.length,0);
+ }finally{await context.close();}
+});
+
 test('opt-in first call sends only actual original reviews and reveals 3+1 choices through same journal path',async()=>{
  const {page,context,requests}=await setup();try{
   await page.getByRole('button',{name:'주말 취미 추천',exact:true}).click();assert.equal(requests.length,0);

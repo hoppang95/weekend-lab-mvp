@@ -21,9 +21,7 @@ const {chromium} = require('playwright');
     await page.getByRole('button',{name:'주말 취미 추천',exact:true}).click();
     await page.locator('#ai-disclosure').getByText(/Hermes Agent의 Sophie/).waitFor();
     assert.equal(calls.length,0,'loading recommendations must not send a journal');
-    await page.locator('#a button.accent').first().click();
-    assert.equal(calls.length,0,'local choices must not contact Sophie');
-    await page.locator('#back').click();
+    assert.equal(await page.locator('#a, #b, #refresh-a, #refresh-b').count(),0);
     await page.getByRole('button',{name:'AI 추천받기',exact:true}).click();
     try {
       await page.locator('#ai-a h3').first().waitFor({timeout:75000});
