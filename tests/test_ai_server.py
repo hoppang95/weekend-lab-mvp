@@ -25,6 +25,18 @@ class FakeUpstream(BaseHTTPRequestHandler):
     requests = []
     output = None
     status = 200
+    toolsets = [{'name': 'terminal', 'enabled': False}]
+    toolset_status = 200
+    toolset_checks = 0
+
+    def do_GET(self):
+        type(self).toolset_checks += 1
+        raw = json.dumps({'platform': 'api_server', 'data': self.toolsets}).encode()
+        self.send_response(self.toolset_status)
+        self.send_header('Content-Type', 'application/json')
+        self.send_header('Content-Length', str(len(raw)))
+        self.end_headers()
+        self.wfile.write(raw)
 
     def do_POST(self):
         body = self.rfile.read(int(self.headers['Content-Length']))
@@ -46,6 +58,9 @@ class ServerTests(unittest.TestCase):
         FakeUpstream.requests = []
         FakeUpstream.output = None
         FakeUpstream.status = 200
+        FakeUpstream.toolsets = [{'name': 'terminal', 'enabled': False}]
+        FakeUpstream.toolset_status = 200
+        FakeUpstream.toolset_checks = 0
         self.upstream = ThreadingHTTPServer(('127.0.0.1', 0), FakeUpstream)
         self.upstream_thread = threading.Thread(target=self.upstream.serve_forever, daemon=True)
         self.upstream_thread.start()
@@ -129,6 +144,23 @@ class ServerTests(unittest.TestCase):
             metadata = json.load(res)
         self.assertEqual(metadata, {'provider': 'sophie'})
         self.assertNotIn('test-key', json.dumps(metadata))
+        self.assertEqual(FakeUpstream.toolset_checks, 1)
+
+    def test_sophie_never_sends_journal_if_remote_tools_are_enabled_or_unknown(self):
+        self.server.provider = 'sophie'
+        for toolsets, status in [([{'name': 'terminal', 'enabled': True}], 200), ('invalid', 200), ([], 503)]:
+            FakeUpstream.toolsets = toolsets
+            FakeUpstream.toolset_status = status
+            code, body = self.post({'mode': 'initial', 'entries': []})
+            self.assertEqual((code, body['error']), (502, 'provider_unavailable'))
+            self.assertEqual(FakeUpstream.requests, [])
+
+    def test_sophie_factory_rejects_endpoint_that_can_expose_credentials(self):
+        for url in ('https://example.invalid/v1/responses', 'http://localhost:8643/v1/responses',
+                    'http://127.0.0.1:8643/v1/responses?send=elsewhere',
+                    'http://user@127.0.0.1:8643/v1/responses'):
+            with self.subTest(url=url), self.assertRaises(ValueError):
+                ai_server.create_server(port=0, provider='sophie', api_key='test-key', api_url=url)
 
     def test_sophie_factory_selects_isolated_profile_and_local_endpoint(self):
         with patch.dict('os.environ', {'AI_PROVIDER': 'sophie', 'SOPHIE_API_KEY': 'test-key'}, clear=False):

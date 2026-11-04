@@ -123,6 +123,22 @@ INSTRUCTIONS = (
 )
 
 
+def check_sophie_toolsets(server):
+    """Fail closed before disclosing journal text to a tool-capable agent."""
+    req = Request(server.api_url.removesuffix('/responses') + '/toolsets',
+                  headers={'Authorization': 'Bearer ' + server.api_key})
+    with urlopen(req, timeout=5) as response:
+        raw = response.read(128_001)
+    if len(raw) > 128_000:
+        raise ValueError('toolset listing too large')
+    status = json.loads(raw)
+    items = status.get('data') if isinstance(status, dict) and status.get('platform') == 'api_server' else None
+    if (not isinstance(items, list) or not items or
+            any(not isinstance(item, dict) or not isinstance(item.get('name'), str) or
+                type(item.get('enabled')) is not bool or item['enabled'] for item in items)):
+        raise ValueError('Sophie tools must all be disabled')
+
+
 def request_provider(server, data):
     payload = {'model': server.model, 'store': False, 'instructions': INSTRUCTIONS,
                'input': json.dumps(data, ensure_ascii=False, separators=(',', ':'))}
@@ -138,6 +154,8 @@ def request_provider(server, data):
     req = Request(server.api_url, data=json.dumps(payload, ensure_ascii=False).encode('utf-8'),
                   headers={'Authorization': 'Bearer ' + server.api_key, 'Content-Type': 'application/json'})
     try:
+        if server.provider == 'sophie':
+            check_sophie_toolsets(server)
         with urlopen(req, timeout=30) as response:
             raw = response.read(2_000_001)
         if len(raw) > 2_000_000:
@@ -245,14 +263,24 @@ def create_server(port=8000, root=ROOT, api_key=None, api_url=None, provider=Non
     provider = provider or os.environ.get('AI_PROVIDER', 'openai')
     if provider not in {'openai', 'sophie'}:
         raise ValueError('unsupported AI provider')
+    api_url = api_url or (os.environ.get('SOPHIE_API_URL', 'http://127.0.0.1:8643/v1/responses')
+                          if provider == 'sophie' else 'https://api.openai.com/v1/responses')
+    if provider == 'sophie':
+        parts = urlsplit(api_url)
+        try:
+            valid_port = parts.port is not None and parts.port > 0
+        except ValueError:
+            valid_port = False
+        if (parts.scheme != 'http' or not valid_port or parts.netloc != f'127.0.0.1:{parts.port}'
+                or parts.path != '/v1/responses' or parts.query or parts.fragment):
+            raise ValueError('Sophie API must be a loopback Responses endpoint')
     server = ThreadingHTTPServer(('127.0.0.1', port), Handler)
     server.root = Path(root)
     server.provider = provider
     env_prefix = 'SOPHIE' if provider == 'sophie' else 'OPENAI'
     server.api_key = os.environ.get(env_prefix + '_API_KEY', '') if api_key is None else api_key
     server.model = 'sophie' if provider == 'sophie' else os.environ.get('OPENAI_MODEL', 'gpt-4o-mini')
-    server.api_url = api_url or (os.environ.get('SOPHIE_API_URL', 'http://127.0.0.1:8643/v1/responses')
-                                 if provider == 'sophie' else 'https://api.openai.com/v1/responses')
+    server.api_url = api_url
     return server
 
 
