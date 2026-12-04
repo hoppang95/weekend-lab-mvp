@@ -145,3 +145,13 @@ test('AI cache can be read and cleared without mutating journals, and invalid ca
  assert.equal(C.clearAICache(storage).ok,true);assert.equal(db.has('weekend-ai-cache'),false);assert.equal(db.get('records'),'historic');assert.equal(db.get('weekend-plans'),'plans');
  assert.equal(C.saveAICache({getItem:()=>null,setItem:()=>{throw Error('quota')}},cache).ok,false);
 });
+
+test('v2 feedback accepts activity and one satisfaction without forcing feelings',()=>{
+ const r={d:'2026-12-01',n:'복싱',feedbackVersion:2,rating:'좋았어요'};
+ assert.equal(C.validateRecord(r),null);
+ assert.ok(C.validateRecord({...r,rating:''}));
+ assert.equal(C.validateOutcome({date:'2026-12-01',feedbackVersion:2,rating:'정말 별로였어요'}),null);
+ const plan={id:'new',activityName:'복싱',category:'a',recommendedAt:'2026-12-01',outcome:null};
+ const completed=C.completePlan([plan],'new',{date:'2026-12-01',feedbackVersion:2,rating:'좋았어요'});
+ assert.equal(completed[0].outcome.rating,'좋았어요');
+});
