@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def suggestion(name):
-    return {'name': name, 'description': '작은 활동', 'reason': '기록을 참고한 제안', 'variants': [name + ' 1', name + ' 2', name + ' 3']}
+    return {'hobbyKey': name, 'variantHobbyKeys': [name] * 3, 'name': name, 'description': '작은 활동', 'reason': '기록을 참고한 제안', 'variants': [name + ' 1', name + ' 2', name + ' 3']}
 
 
 def response_data():
@@ -77,6 +77,7 @@ class ServerTests(unittest.TestCase):
             thread.join(timeout=2)
 
     def post(self, data, origin=None, content_type='application/json'):
+        data = {'policyVersion': 2, 'excludedHobbies': [], **data}
         raw = json.dumps(data).encode()
         req = Request(self.origin + '/api/recommend', raw, {'Content-Type': content_type, 'Origin': self.origin if origin is None else origin})
         try:
@@ -85,6 +86,25 @@ class ServerTests(unittest.TestCase):
         except HTTPError as err:
             with err:
                 return err.code, json.load(err)
+
+    def test_v2_feedback_and_blacklist_are_enforced_beyond_model_instructions(self):
+        entry = {'key': 'daily:2026-12-01', 'date': '2026-12-01', 'activityName': '복싱 입문', 'rating': '정말 별로였어요', 'feedbackVersion': 2, 'hobbyKey': '복싱', 'evaluatedAt': '2026-12-01T00:00:00Z'}
+        data = response_data()
+        data['a'][0].update(name='복싱 체험', hobbyKey='다른운동')
+        data['b'][0]['variants'][0] = '복싱 입문 클래스'
+        FakeUpstream.output = {'status': 'completed', 'output': [{'type': 'message', 'content': [{'type': 'output_text', 'text': json.dumps(data)}]}], 'usage': {'input_tokens': 1, 'output_tokens': 2}}
+        status, body = self.post({'policyVersion': 2, 'mode': 'initial', 'entries': [entry], 'excludedHobbies': ['복싱']})
+        self.assertEqual(status, 200)
+        self.assertEqual((len(body['a']), len(body['b'])), (2, 2))
+        self.assertTrue(body['filtered'])
+        self.assertEqual(json.loads(FakeUpstream.requests[0]['input'])['excludedHobbies'], ['복싱'])
+
+    def test_policy_context_required_bounded_and_carried_on_refresh(self):
+        self.assertFalse(ai_server.request_valid({'mode': 'refresh', 'digest': '요약'}))
+        self.assertFalse(ai_server.request_valid({'mode': 'refresh', 'digest': '요약', 'policyVersion': 2, 'excludedHobbies': ['x' * 101]}))
+        status, _ = self.post({'mode': 'refresh', 'digest': '요약', 'policyVersion': 2, 'excludedHobbies': ['복싱']})
+        self.assertEqual(status, 200)
+        self.assertEqual(json.loads(FakeUpstream.requests[0]['input'])['excludedHobbies'], ['복싱'])
 
     def test_serves_static_app_only_not_repo_files(self):
         with urlopen(self.origin + '/', timeout=5) as res:

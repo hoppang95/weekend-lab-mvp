@@ -8,8 +8,8 @@ const base=process.env.WEEKEND_URL||'http://127.0.0.1:8011';
 const actual={d:'2026-10-28',n:'서점 방문',moods:['호기심'],rating:'새롭고 좋았음'};
 const demo={d:'2026-10-27',n:'가짜 예시',moods:['편안함'],rating:'가끔 하면 좋음',demo:true};
 const completed={id:'p1',activityName:'도자기 만들기',category:'a',recommendedAt:'2026-10-27',outcome:{date:'2026-10-28',review:'친구와 흙을 만지는 시간이 좋았다',moods:['뿌듯함'],rating:'자주 하고 싶음'}};
-function item(name){return {name,description:'작은 활동',reason:'기록에서 좋아한 경험과 연결',variants:[`${name} 손으로 해보기`,`${name} 천천히 해보기`,`${name} 색다르게 해보기`]};}
-function result(){return {summary:'손으로 만드는 활동을 좋아함',a:[item('도자기'),item('책방'),item('산책')],b:[item('댄스'),item('식물'),item('그림')],usage:{input_tokens:321,output_tokens:123}};}
+function item(name){return {hobbyKey:name,variantHobbyKeys:[name,name,name],name,description:'작은 활동',reason:'기록에서 좋아한 경험과 연결',variants:[`${name} 손으로 해보기`,`${name} 천천히 해보기`,`${name} 색다르게 해보기`]};}
+function result(){return {policyVersion:2,summary:'손으로 만드는 활동을 좋아함',a:[item('도자기'),item('책방'),item('산책')],b:[item('댄스'),item('식물'),item('그림')],usage:{input_tokens:321,output_tokens:123}};}
 async function setup({records=[actual,demo],plans=[completed],response=result(),handler,provider=()=> 'openai'}={}){
  const context=await browser.newContext({viewport:{width:1280,height:900},timezoneId:'Asia/Seoul'}),page=await context.newPage(),requests=[];
  page.setDefaultTimeout(2500);
@@ -19,11 +19,11 @@ async function setup({records=[actual,demo],plans=[completed],response=result(),
  await page.route('**/api/recommend',async route=>{const body=route.request().postDataJSON();requests.push(body);if(handler)return handler(route,body);await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(response)});});
  await page.goto(base);return {page,context,requests};
 }
-async function openAI(page){await page.getByRole('button',{name:'주말 취미 추천',exact:true}).click();await page.getByRole('button',{name:'AI 추천받기',exact:true}).click();await page.locator('#ai-a h3').first().waitFor();}
+async function openAI(page){await page.locator('nav [data-go=recs]').click();await page.getByRole('button',{name:'AI 추천받기',exact:true}).click();await page.locator('#ai-a h3').first().waitFor();}
 
 test('recommendation screen keeps only the AI section; opening it sends no journal',async()=>{
  const {page,context,requests}=await setup();try{
-  await page.getByRole('button',{name:'주말 취미 추천',exact:true}).click();
+  await page.locator('nav [data-go=recs]').click();
   assert.equal(await page.locator('#recs .ai-panel').count(),1);
   assert.equal(await page.locator('#a, #b, #refresh-a, #refresh-b').count(),0);
   assert.doesNotMatch(await page.locator('#recs').innerText(),/로컬 규칙 기반 활동 아이디어/);
@@ -33,7 +33,7 @@ test('recommendation screen keeps only the AI section; opening it sends no journ
 
 test('opt-in first call sends only actual original reviews and reveals 3+1 choices through same journal path',async()=>{
  const {page,context,requests}=await setup();try{
-  await page.getByRole('button',{name:'주말 취미 추천',exact:true}).click();assert.equal(requests.length,0);
+  await page.locator('nav [data-go=recs]').click();assert.equal(requests.length,0);
   await page.getByRole('button',{name:'AI 추천받기',exact:true}).click();await page.locator('#ai-a h3').first().waitFor();
   assert.equal(requests.length,1);assert.equal(requests[0].mode,'initial');assert.equal(requests[0].entries.length,2);
   assert.ok(requests[0].entries.some(x=>x.review==='친구와 흙을 만지는 시간이 좋았다'));assert.ok(!JSON.stringify(requests[0]).includes('가짜 예시'));
@@ -45,8 +45,7 @@ test('opt-in first call sends only actual original reviews and reveals 3+1 choic
   await page.getByLabel('찾아볼 지역').fill('성북구');await page.getByRole('button',{name:'이 지역에서 찾기'}).click();
   assert.equal(new URL(await page.getByRole('link',{name:'장소 검색 열기 ↗'}).getAttribute('href')).searchParams.get('query'),'성북구 도자기 손으로 해보기 장소');
   assert.equal(requests.length,1);
-  await page.getByRole('button',{name:'처음 화면',exact:true}).click();await page.getByRole('button',{name:'해볼 활동',exact:true}).click();await page.getByRole('button',{name:'해봤어요',exact:true}).click();await page.locator('#followup').getByLabel('경험한 날짜').fill('2026-10-28');await page.getByLabel('짧은 후기').fill('작은 그릇을 만들었다');await page.getByRole('button',{name:'주간 기록에 저장',exact:true}).click();
-  await page.getByRole('button',{name:'즐거움',exact:true}).click();await page.getByLabel('새롭고 좋았음',{exact:true}).check();await page.locator('#record-submit').click();
+  await page.locator('nav [data-go=plans]').click();await page.getByRole('button',{name:'해봤어요',exact:true}).click();await page.locator('#outcome-date').fill('2026-10-28');await page.getByLabel('좋았어요',{exact:true}).check();await page.locator('#record-submit').click();
   assert.equal(await page.locator('#record-list .memory-row').count(),4);assert.match(await page.locator('#record-list').innerText(),/서점 방문/);assert.match(await page.locator('#record-list').innerText(),/도자기 손으로 해보기/);
  }finally{await context.close();}
 });
@@ -96,20 +95,20 @@ test('failure leaves old result, reset clears derived cache, and text remains in
 test('rapid repeated clicks start only one in-flight OpenAI request',async()=>{
  let release;const blocked=new Promise(resolve=>{release=resolve;});
  const {page,context,requests}=await setup({handler:async(route)=>{await blocked;await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(result())});}});
- try{await page.getByRole('button',{name:'주말 취미 추천',exact:true}).click();await page.evaluate(()=>{document.getElementById('ai-request').click();document.getElementById('ai-request').click();});await page.waitForTimeout(250);assert.equal(requests.length,1);release();await page.locator('#ai-a h3').first().waitFor();}
+ try{await page.locator('nav [data-go=recs]').click();await page.evaluate(()=>{document.getElementById('ai-request').click();document.getElementById('ai-request').click();});await page.waitForTimeout(250);assert.equal(requests.length,1);release();await page.locator('#ai-a h3').first().waitFor();}
  finally{release();await context.close();}
 });
 
 test('records changed during a slow request never cache a stale recommendation',async()=>{
  let release;const blocked=new Promise(resolve=>{release=resolve;});
  const {page,context,requests}=await setup({handler:async(route)=>{await blocked;await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(result())});}});
- try{await page.getByRole('button',{name:'주말 취미 추천',exact:true}).click();await page.getByRole('button',{name:'AI 추천받기',exact:true}).click();await page.waitForTimeout(150);assert.equal(requests.length,1);
+ try{await page.locator('nav [data-go=recs]').click();await page.getByRole('button',{name:'AI 추천받기',exact:true}).click();await page.waitForTimeout(150);assert.equal(requests.length,1);
   await page.evaluate(()=>{const data=JSON.parse(localStorage.records);data.records[0].n='서점 대신 집에서 쉬기';localStorage.records=JSON.stringify(data);});release();await page.locator('#ai-error').getByText(/기록.*변경|다시/).waitFor();assert.equal(await page.evaluate(()=>localStorage.getItem('weekend-ai-cache')),null);
  }finally{release();await context.close();}
 });
 
 test('corrupt derived AI cache blocks API but can be cleared without touching journal',async()=>{
- const {page,context,requests}=await setup();try{await page.evaluate(()=>localStorage.setItem('weekend-ai-cache','{broken'));await page.getByRole('button',{name:'주말 취미 추천',exact:true}).click();await page.getByRole('button',{name:'AI 추천받기',exact:true}).click();assert.equal(requests.length,0);assert.equal(await page.evaluate(()=>localStorage.getItem('weekend-ai-cache')),'{broken');
+ const {page,context,requests}=await setup();try{await page.evaluate(()=>localStorage.setItem('weekend-ai-cache','{broken'));await page.locator('nav [data-go=recs]').click();await page.getByRole('button',{name:'AI 추천받기',exact:true}).click();assert.equal(requests.length,0);assert.equal(await page.evaluate(()=>localStorage.getItem('weekend-ai-cache')),'{broken');
  await page.getByRole('button',{name:'AI 추천 데이터 지우기',exact:true}).click();assert.equal(await page.evaluate(()=>localStorage.getItem('weekend-ai-cache')),null);assert.ok((await page.evaluate(()=>localStorage.getItem('records'))).includes('서점 방문'));
  await page.getByRole('button',{name:'AI 추천받기',exact:true}).click();await page.locator('#ai-a h3').first().waitFor();assert.equal(requests.length,1);
  }finally{await context.close();}
@@ -117,15 +116,15 @@ test('corrupt derived AI cache blocks API but can be cleared without touching jo
 
 test('missing key and malformed model result give recoverable errors and never write cache',async()=>{
  let mode='key';const {page,context,requests}=await setup({handler:async(route)=>route.fulfill({status:mode==='key'?503:200,contentType:'application/json',body:JSON.stringify(mode==='key'?{error:'key_missing'}:{summary:'요약',a:[],b:[],usage:{input_tokens:1,output_tokens:1}})})});try{
- await page.getByRole('button',{name:'주말 취미 추천',exact:true}).click();await page.getByRole('button',{name:'AI 추천받기',exact:true}).click();await page.locator('#ai-error').getByText(/API 키/).waitFor();assert.equal(await page.evaluate(()=>localStorage.getItem('weekend-ai-cache')),null);
+ await page.locator('nav [data-go=recs]').click();await page.getByRole('button',{name:'AI 추천받기',exact:true}).click();await page.locator('#ai-error').getByText(/API 키/).waitFor();assert.equal(await page.evaluate(()=>localStorage.getItem('weekend-ai-cache')),null);
  mode='malformed';await page.getByRole('button',{name:'AI 추천받기',exact:true}).click();await page.locator('#ai-error').getByText(/응답.*확인/).waitFor();assert.equal(await page.evaluate(()=>localStorage.getItem('weekend-ai-cache')),null);assert.equal(requests.length,2);
  }finally{await context.close();}
 });
 
 test('structurally unusable cached result can be reset after clicking AI',async()=>{
  const {page,context,requests}=await setup();try{
-  await page.evaluate(()=>localStorage.setItem('weekend-ai-cache',JSON.stringify({version:1,digest:'요약',fingerprints:{},result:{a:[null],b:[]},usage:{input_tokens:1,output_tokens:1}})));
-  await page.getByRole('button',{name:'주말 취미 추천',exact:true}).click();await page.getByRole('button',{name:'AI 추천받기',exact:true}).click();assert.equal(requests.length,0);
+  await page.evaluate(()=>localStorage.setItem('weekend-ai-cache',JSON.stringify({version:1,policyVersion:2,exclusionSignature:'[]',digest:'요약',fingerprints:{},result:{a:[null],b:[]},usage:{input_tokens:1,output_tokens:1}})));
+  await page.locator('nav [data-go=recs]').click();await page.getByRole('button',{name:'AI 추천받기',exact:true}).click();assert.equal(requests.length,0);
   await page.getByRole('button',{name:'AI 추천 데이터 지우기',exact:true}).click();assert.equal(await page.evaluate(()=>localStorage.getItem('weekend-ai-cache')),null);
   await page.getByRole('button',{name:'AI 추천받기',exact:true}).click();await page.locator('#ai-a h3').first().waitFor();assert.equal(requests.length,1);
  }finally{await context.close();}
@@ -142,7 +141,12 @@ test('another-tab edit removes stale digest before an unsuccessful rebuild',asyn
  let fail=false;const {page,context,requests}=await setup({handler:async(route)=>route.fulfill({status:fail?502:200,contentType:'application/json',body:JSON.stringify(fail?{error:'provider_unavailable'}:result())})});try{
   await openAI(page);await page.getByRole('button',{name:'처음 화면',exact:true}).click();
   await page.evaluate(()=>{const plans=JSON.parse(localStorage.getItem('weekend-plans'));plans[0].outcome.review='이제는 싫었던 경험';localStorage.setItem('weekend-plans',JSON.stringify(plans));});
-  await page.getByRole('button',{name:'주말 취미 추천',exact:true}).click();await page.locator('#ai-error').getByText(/전체.*분석/).waitFor();assert.equal(await page.locator('#ai-results').isVisible(),false);assert.equal(await page.evaluate(()=>localStorage.getItem('weekend-ai-cache')),null);
+  await page.locator('nav [data-go=recs]').click();await page.locator('#ai-error').getByText(/전체.*분석/).waitFor();assert.equal(await page.locator('#ai-results').isVisible(),false);assert.equal(await page.evaluate(()=>localStorage.getItem('weekend-ai-cache')),null);
   fail=true;await page.getByRole('button',{name:'AI 추천받기',exact:true}).click();await page.locator('#ai-error').getByText(/실패/).waitFor();assert.equal(requests.at(-1).mode,'initial');assert.equal(await page.evaluate(()=>localStorage.getItem('weekend-ai-cache')),null);
  }finally{await context.close();}
 });
+
+test('lowest latest rating is explicit policy context and both collections filter aliases',async()=>{
+ const denied={d:'2026-10-29',n:'복싱 체험',rating:'정말 별로였어요',feedbackVersion:2,hobbyKey:'복싱'};const response=result();response.a[0]=item('복싱 입문');response.b[0].variants[0]='권투 체험';const {page,context,requests}=await setup({records:[denied],plans:[],response});try{await openAI(page);assert.deepEqual(requests[0].excludedHobbies,['복싱']);assert.equal(requests[0].policyVersion,2);assert.equal(await page.locator('#ai-a h3').count(),2);assert.equal(await page.locator('#ai-b h3').count(),2);assert.doesNotMatch(await page.locator('#ai-results').innerText(),/복싱|권투/);await page.locator('#ai-regenerate').click();await page.waitForFunction(()=>document.querySelector('#ai-error').textContent==='');assert.deepEqual(requests[1].excludedHobbies,['복싱']);await page.evaluate(()=>{const value=JSON.parse(localStorage.records);value.records[0].rating='좋았어요';localStorage.records=JSON.stringify(value)});await page.reload();await page.locator('#ai-request').waitFor({state:'visible'});assert.equal(requests.length,2);await page.locator('#ai-request').click();await page.locator('#ai-a h3').first().waitFor();assert.deepEqual(requests[2].excludedHobbies,[]);assert.equal(await page.locator('#ai-a h3').count(),3)}finally{await context.close()}
+});
+test('a topic chosen before a new lowest rating cannot be saved via stale choices',async()=>{const response=result();response.a[0]=item('복싱 입문');const {page,context}=await setup({records:[],plans:[],response});try{await openAI(page);await page.locator('#ai-a button').first().click();await page.evaluate(()=>{localStorage.records=JSON.stringify({records:[{d:'2026-10-29',n:'권투',rating:'정말 별로였어요',feedbackVersion:2,hobbyKey:'복싱'}],demoState:'cleared'})});await page.locator('#ai-choices-list button').first().click();assert.equal(await page.evaluate(()=>JSON.parse(localStorage['weekend-plans']).length),0);assert.equal(await page.locator('#plan').isVisible(),false)}finally{await context.close()}});
