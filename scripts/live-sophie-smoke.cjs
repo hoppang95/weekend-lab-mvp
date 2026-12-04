@@ -33,8 +33,8 @@ const {chromium} = require('playwright');
     assert.equal(await page.locator('#ai-b h3').count(),3);
     assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('weekend-ai-cache')).provider),'sophie');
     await page.locator('#ai-a button.accent').first().click();
-    assert.equal(await page.locator('#ai-choices-list button').count(),3);
-    assert.match(await page.locator('#ai-choices').innerText(),/내 마음대로 할게요/);
+    assert.equal(await page.locator('#ai-choices-list .hobby-card button').count(),3);
+    assert.match(await page.locator('#ai-choices').innerText(),/직접 정할게요/);
     console.log('live_sophie_smoke=passed provider=sophie ai_calls=1 topics=3+3 choices=3+1');
     await context.close();
   } finally { await browser.close(); }

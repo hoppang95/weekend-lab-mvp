@@ -20,3 +20,8 @@
 - Final: Ruling: actual phone/keyboard testing remains pending, LAN scope not approved — preserve loopback boundary — cost: user needs a separate phone-access setup.
 - Final: Ruling: live model novelty not claimed from mocked tests — do not trigger paid calls without approval — cost: real recommendation quality not yet measured.
 - Final: Ruling: out-of-dictionary synonyms remain conservative rather than adding a paid classifier — shared aliases and manual hobby correction are explicit scope — cost: unknown synonyms may require correction.
+
+## 취미찾기 간소화 업데이트
+- 사용자 승인: 취향 탭 + 취미 한 장 + 짧은 설명 + 좌우 화살표 + 위치 + 선택하기. 소개·영문 라벨·반복 안내 제거. 추천 이유와 AI 설정/사용량은 접기, 첫 요청 전 전송 안내만 펼침. 구체 활동도 한 장씩 탐색.
+- 회귀 테스트: 탭 전환, 1개 카드 노출, 화살표 위치, 현재 후보와 실제 선택 일치, 다음 구체 활동 선택, 복귀 시 탭/위치 보존, 페이지 이동 시 AI 재호출 없음. 기존 블랙리스트/캐시/손상 복구 테스트 유지.
+- Node/Playwright 66/66, Python 19/19 통과. 390px 결과 캡처 직접 시각 검토, 가로 넘침 없음. 모델 응답은 합성 fixture이며 실제 AI 호출은 하지 않음.
