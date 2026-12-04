@@ -12,7 +12,7 @@ from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parent
 MAX_BODY = 1_000_000
-STATIC = {'/': 'index.html', '/index.html': 'index.html', '/core.js': 'core.js', '/app.js': 'app.js', '/styles.css': 'styles.css'}
+STATIC = {'/hobby-policy.js': 'hobby-policy.js', '/hobby-aliases.json': 'hobby-aliases.json', '/': 'index.html', '/index.html': 'index.html', '/core.js': 'core.js', '/app.js': 'app.js', '/styles.css': 'styles.css'}
 
 
 def text(value, limit):
