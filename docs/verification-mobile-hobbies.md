@@ -13,3 +13,10 @@
 - 취미 식별은 보수적인 공유 별칭 사전과 명시적 사용자 수정. 임의의 모든 동의어를 자동 이해하는 범용 분류기가 아니며 unknown 최저평가에는 취미 이름 확인이 필요하다.
 - 독립 전체 브랜치 리뷰: Important 3건 재현 후 수정. (1) 같은 날짜의 누락 평가시각을 최솟값으로 처리하는 튜플 비교 (2) 이름 바뀐 완료 활동의 명시적 빈 취미 키를 보존하고 plan 본체/AI snapshot 일치 (3) history에 선택 취미 키를 보존하고 캐시 없이 복원해도 최신 제외 정책 적용.
 - 리뷰 재현 테스트 4개 RED→GREEN. 전체 Node 65/65, Python 19/19 재실행 통과. Minor findings 없음. 리뷰가 판단 보류한 실제 기기/실모델/사전 밖 의미 분류는 위 명시된 한계로 유지.
+
+## 구현 중 판단 기록
+- Ruling: same-date feedback uses evaluatedAt then sourceKey; activity date always precedes edit time — deterministic resolution — cost if wrong: tie policy change.
+- Ruling: Task5 LAN exposure deferred until explicit network scope; no new listening interface — privacy boundary — cost: physical phone access remains pending.
+- Final: Ruling: actual phone/keyboard testing remains pending, LAN scope not approved — preserve loopback boundary — cost: user needs a separate phone-access setup.
+- Final: Ruling: live model novelty not claimed from mocked tests — do not trigger paid calls without approval — cost: real recommendation quality not yet measured.
+- Final: Ruling: out-of-dictionary synonyms remain conservative rather than adding a paid classifier — shared aliases and manual hobby correction are explicit scope — cost: unknown synonyms may require correction.
