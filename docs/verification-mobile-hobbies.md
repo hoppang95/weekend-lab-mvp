@@ -1,0 +1,14 @@
+# 모바일 취미 기록 검증
+
+- 대상: feat/week-navigation-demo-data, 승인된 2026-12-05 설계/계획.
+- Node/Playwright: `WEEKEND_URL=http://127.0.0.1:8011 TZ=Asia/Seoul node --test tests/*.test.cjs` → 61 tests, 61 pass, 0 fail.
+- Python: `python3 -m unittest discover -s tests -p 'test_*.py' -q` → 19 tests, OK.
+- `WEEKEND_URL=http://127.0.0.1:8011 CAPTURE_DIR=/home/user/.hermes/profiles/dev/cache/scratch/weekend-mobile-implementation node tests/capture.cjs` → 320/390/1280px × 5화면, 15 captures, 가로 넘침/JS 오류 없음, 하단 메뉴 고정.
+- 320px 홈 및 390px 기록 화면 캡처를 직접 시각 검토. 전체 페이지 캡처에서 고정 메뉴가 중간에 겹쳐 보이는 것은 viewport 고정 캡처 방식이다. 화면을 스크롤하여 마지막 저장 버튼/취소/안내에 접근할 수 있다.
+- 앱 HTML 200, 정적 버전 `20261205-mobile-hobbies`, `/api/provider` → sophie. 8011 서버는 이 작업 디렉터리의 run_sophie.py로 재시작.
+- 실제 사용자의 localStorage에 접근하지 않은 독립 컨텍스트 테스트. 모든 suite 내 모델 응답은 합성 fixtures. 서버 provider tests는 실제 HTTP 경계와 가짜 upstream을 사용.
+- 핵심 검증: 예시 자동 덮어쓰기 중단, raw legacy 보존, 새 5평가 단일 선택/저장/수정/reload, 완료 plan 별도 ID, 저장 quota/손상/후기 보존/history/XSS, 최신 활동일과 같은 날짜 tie, 별칭에 의한 A/B 금지 후보 제거, 캐시 및 stale 선택 우회, 평가 상향 시 제외 해제.
+- 실 모델 호출은 이번 실행에서 하지 않음. 다중/다른 분야 추천은 prompt/schema/서버 검증을 테스트했으나 실제 모델의 의미적 새로움은 live 검증 전이다.
+- 실제 휴대폰 접속/저장은 아직 검증하지 않음. LAN 접근 주소와 공개 범위 승인 전에는 앱/Sophie API의 네트워크 노출을 늘리지 않음.
+- 취미 식별은 보수적인 공유 별칭 사전과 명시적 사용자 수정. 임의의 모든 동의어를 자동 이해하는 범용 분류기가 아니며 unknown 최저평가에는 취미 이름 확인이 필요하다.
+- 독립 전체 브랜치 리뷰: 진행 전. 결과 및 수정은 완료 후 추가한다.

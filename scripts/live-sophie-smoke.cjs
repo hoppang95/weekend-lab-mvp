@@ -13,12 +13,12 @@ const {chromium} = require('playwright');
     });
     await page.addInitScript(() => {
       localStorage.setItem('records',JSON.stringify({records:[{
-        d:'2026-10-28',n:'합성 테스트: 종이접기',moods:['뿌듯함'],rating:'새롭고 좋았음'
+        d:'2026-10-28',n:'합성 테스트: 종이접기',feedbackVersion:2,rating:'좋았어요',hobbyKey:'종이접기'
       }],demoState:'cleared'}));
       localStorage.setItem('weekend-plans','[]');
     });
     await page.goto(process.env.WEEKEND_URL || 'http://127.0.0.1:8011/');
-    await page.getByRole('button',{name:'주말 취미 추천',exact:true}).click();
+    await page.locator('nav [data-go=recs]').click();
     await page.locator('#ai-disclosure').getByText(/Hermes Agent의 Sophie/).waitFor();
     assert.equal(calls.length,0,'loading recommendations must not send a journal');
     assert.equal(await page.locator('#a, #b, #refresh-a, #refresh-b').count(),0);
