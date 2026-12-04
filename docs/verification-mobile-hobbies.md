@@ -1,7 +1,7 @@
 # 모바일 취미 기록 검증
 
 - 대상: feat/week-navigation-demo-data, 승인된 2026-12-05 설계/계획.
-- Node/Playwright: `WEEKEND_URL=http://127.0.0.1:8011 TZ=Asia/Seoul node --test tests/*.test.cjs` → 61 tests, 61 pass, 0 fail.
+- Node/Playwright: `WEEKEND_URL=http://127.0.0.1:8011 TZ=Asia/Seoul node --test tests/*.test.cjs` → 65 tests, 65 pass, 0 fail.
 - Python: `python3 -m unittest discover -s tests -p 'test_*.py' -q` → 19 tests, OK.
 - `WEEKEND_URL=http://127.0.0.1:8011 CAPTURE_DIR=/home/user/.hermes/profiles/dev/cache/scratch/weekend-mobile-implementation node tests/capture.cjs` → 320/390/1280px × 5화면, 15 captures, 가로 넘침/JS 오류 없음, 하단 메뉴 고정.
 - 320px 홈 및 390px 기록 화면 캡처를 직접 시각 검토. 전체 페이지 캡처에서 고정 메뉴가 중간에 겹쳐 보이는 것은 viewport 고정 캡처 방식이다. 화면을 스크롤하여 마지막 저장 버튼/취소/안내에 접근할 수 있다.
@@ -11,4 +11,5 @@
 - 실 모델 호출은 이번 실행에서 하지 않음. 다중/다른 분야 추천은 prompt/schema/서버 검증을 테스트했으나 실제 모델의 의미적 새로움은 live 검증 전이다.
 - 실제 휴대폰 접속/저장은 아직 검증하지 않음. LAN 접근 주소와 공개 범위 승인 전에는 앱/Sophie API의 네트워크 노출을 늘리지 않음.
 - 취미 식별은 보수적인 공유 별칭 사전과 명시적 사용자 수정. 임의의 모든 동의어를 자동 이해하는 범용 분류기가 아니며 unknown 최저평가에는 취미 이름 확인이 필요하다.
-- 독립 전체 브랜치 리뷰: 진행 전. 결과 및 수정은 완료 후 추가한다.
+- 독립 전체 브랜치 리뷰: Important 3건 재현 후 수정. (1) 같은 날짜의 누락 평가시각을 최솟값으로 처리하는 튜플 비교 (2) 이름 바뀐 완료 활동의 명시적 빈 취미 키를 보존하고 plan 본체/AI snapshot 일치 (3) history에 선택 취미 키를 보존하고 캐시 없이 복원해도 최신 제외 정책 적용.
+- 리뷰 재현 테스트 4개 RED→GREEN. 전체 Node 65/65, Python 19/19 재실행 통과. Minor findings 없음. 리뷰가 판단 보류한 실제 기기/실모델/사전 밖 의미 분류는 위 명시된 한계로 유지.

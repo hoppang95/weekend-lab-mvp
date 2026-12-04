@@ -52,7 +52,7 @@
  function searchLinks(activity,region){const search=q=>'https://search.naver.com/search.naver?query='+encodeURIComponent(q);return {places:search(`${region.trim()} ${activity} 장소`),events:search(`${region.trim()} ${activity} 일정`),guide:search(`${activity} 초보 가이드`)};}
  function aiEntries(records,plans){return [
   ...records.filter(r=>!isDemoRecord(r)).map(r=>({key:`daily:${r.d}`,date:r.d,activityName:r.n,moods:r.moods||[],rating:r.rating||'',...(r.feedbackVersion===2?{feedbackVersion:2,hobbyKey:r.hobbyKey||'',evaluatedAt:r.evaluatedAt||''}:{})})),
-  ...plans.filter(p=>p.outcome).map(p=>({key:`plan:${p.id}`,date:p.outcome.date,activityName:p.activityName,moods:p.outcome.moods||[],rating:p.outcome.rating,...(p.outcome.review?{review:p.outcome.review}:{}),...(p.outcome.feedbackVersion===2?{feedbackVersion:2,hobbyKey:p.outcome.hobbyKey||p.hobbyKey||'',evaluatedAt:p.outcome.evaluatedAt||''}:{})}))
+  ...plans.filter(p=>p.outcome).map(p=>({key:`plan:${p.id}`,date:p.outcome.date,activityName:p.activityName,moods:p.outcome.moods||[],rating:p.outcome.rating,...(p.outcome.review?{review:p.outcome.review}:{}),...(p.outcome.feedbackVersion===2?{feedbackVersion:2,hobbyKey:p.outcome.hobbyKey??p.hobbyKey??'',evaluatedAt:p.outcome.evaluatedAt||''}:{})}))
  ].sort((a,b)=>a.key.localeCompare(b.key));}
  async function aiChanges(previousFingerprints,entries,digest){const fingerprints={};for(const entry of entries){const bytes=new TextEncoder().encode(JSON.stringify(entry));const hash=await globalThis.crypto.subtle.digest('SHA-256',bytes);fingerprints[entry.key]=Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('');}
   const old=previousFingerprints||{};const changed=Object.keys(old).some(key=>!fingerprints[key]||fingerprints[key]!==old[key]);
