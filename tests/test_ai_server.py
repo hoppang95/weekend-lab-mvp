@@ -14,7 +14,34 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def suggestion(name):
-    return {'hobbyKey': name, 'variantHobbyKeys': [name] * 3, 'name': name, 'description': '작은 활동', 'reason': '기록을 참고한 제안', 'variants': [name + ' 1', name + ' 2', name + ' 3']}
+    variants = [name + ' 1', name + ' 2', name + ' 3']
+    return {'hobbyKey': name, 'variantHobbyKeys': [name] * 3, 'name': name, 'description': '작은 활동', 'reason': '기록을 참고한 제안', 'variants': variants, 'guides': [guide(activity) for activity in variants]}
+
+
+def guide(activity):
+    return {'activityName': activity, 'introduction': '처음 작은 시도를 해보세요.',
+            'steps': [{'title': '준비하기', 'description': '도구를 안전하게 놓아요.'}, {'title': '비교하기', 'description': '한 번 시도하고 차이를 적어요.'}],
+            'materials': ['필기도구'], 'tips': ['무리하지 말고 쉬어가세요.']}
+
+
+class GuideContractTests(unittest.TestCase):
+    def test_v3_requires_aligned_bounded_guides(self):
+        self.assertTrue(ai_server.result_valid(response_data()))
+        for mutate in [lambda t: t.pop('guides'), lambda t: t['guides'].pop(),
+                       lambda t: t['guides'][0].update(activityName='다른 활동'),
+                       lambda t: t['guides'][0].update(steps=[]),
+                       lambda t: t['guides'][0].update(introduction='x' * 601),
+                       lambda t: t['guides'][0].update(materials=['']),
+                       lambda t: t['guides'][0].update(tips=['x' * 301])]:
+            data = response_data()
+            mutate(data['a'][0])
+            with self.subTest(data=data['a'][0]):
+                self.assertFalse(ai_server.result_valid(data))
+
+    def test_policy_three_only_and_structured_schema(self):
+        self.assertTrue(ai_server.request_valid({'mode': 'initial', 'entries': [], 'policyVersion': 3, 'excludedHobbies': []}))
+        self.assertFalse(ai_server.request_valid({'mode': 'initial', 'entries': [], 'policyVersion': 2, 'excludedHobbies': []}))
+        self.assertIn('guides', ai_server.ITEM_SCHEMA['required'])
 
 
 def response_data():
@@ -77,7 +104,7 @@ class ServerTests(unittest.TestCase):
             thread.join(timeout=2)
 
     def post(self, data, origin=None, content_type='application/json'):
-        data = {'policyVersion': 2, 'excludedHobbies': [], **data}
+        data = {'policyVersion': 3, 'excludedHobbies': [], **data}
         raw = json.dumps(data).encode()
         req = Request(self.origin + '/api/recommend', raw, {'Content-Type': content_type, 'Origin': self.origin if origin is None else origin})
         try:
@@ -92,8 +119,9 @@ class ServerTests(unittest.TestCase):
         data = response_data()
         data['a'][0].update(name='복싱 체험', hobbyKey='다른운동')
         data['b'][0]['variants'][0] = '복싱 입문 클래스'
+        data['b'][0]['guides'][0]['activityName'] = '복싱 입문 클래스'
         FakeUpstream.output = {'status': 'completed', 'output': [{'type': 'message', 'content': [{'type': 'output_text', 'text': json.dumps(data)}]}], 'usage': {'input_tokens': 1, 'output_tokens': 2}}
-        status, body = self.post({'policyVersion': 2, 'mode': 'initial', 'entries': [entry], 'excludedHobbies': ['복싱']})
+        status, body = self.post({'policyVersion': 3, 'mode': 'initial', 'entries': [entry], 'excludedHobbies': ['복싱']})
         self.assertEqual(status, 200)
         self.assertEqual((len(body['a']), len(body['b'])), (2, 2))
         self.assertTrue(body['filtered'])
@@ -101,8 +129,8 @@ class ServerTests(unittest.TestCase):
 
     def test_policy_context_required_bounded_and_carried_on_refresh(self):
         self.assertFalse(ai_server.request_valid({'mode': 'refresh', 'digest': '요약'}))
-        self.assertFalse(ai_server.request_valid({'mode': 'refresh', 'digest': '요약', 'policyVersion': 2, 'excludedHobbies': ['x' * 101]}))
-        status, _ = self.post({'mode': 'refresh', 'digest': '요약', 'policyVersion': 2, 'excludedHobbies': ['복싱']})
+        self.assertFalse(ai_server.request_valid({'mode': 'refresh', 'digest': '요약', 'policyVersion': 3, 'excludedHobbies': ['x' * 101]}))
+        status, _ = self.post({'mode': 'refresh', 'digest': '요약', 'policyVersion': 3, 'excludedHobbies': ['복싱']})
         self.assertEqual(status, 200)
         self.assertEqual(json.loads(FakeUpstream.requests[0]['input'])['excludedHobbies'], ['복싱'])
 
