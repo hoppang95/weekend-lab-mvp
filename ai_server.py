@@ -39,7 +39,7 @@ def topic_blocked(topic, excluded):
 
 
 MAX_BODY = 1_000_000
-STATIC = {'/hobby-policy.js': 'hobby-policy.js', '/hobby-aliases.json': 'hobby-aliases.json', '/': 'index.html', '/index.html': 'index.html', '/core.js': 'core.js', '/app.js': 'app.js', '/styles.css': 'styles.css'}
+STATIC = {'/guide.css': 'guide.css', '/hobby-summary.js': 'hobby-summary.js', '/summary-ui.js': 'summary-ui.js', '/summary.css': 'summary.css', '/hobby-policy.js': 'hobby-policy.js', '/hobby-aliases.json': 'hobby-aliases.json', '/': 'index.html', '/index.html': 'index.html', '/core.js': 'core.js', '/app.js': 'app.js', '/styles.css': 'styles.css'}
 
 
 def text(value, limit):

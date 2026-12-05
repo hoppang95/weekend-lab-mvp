@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ko">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>WEEKEND LAB · 작은 발견의 기록</title><meta name="description" content="오늘의 경험과 활동 후 느낌을 기록하고, 다음 주말의 작은 발견을 찾아보세요."><link rel="icon" href="data:,"><link rel="stylesheet" href="styles.css?v=20261205-compact-hobbies"><script src="core.js?v=20261205-compact-hobbies" defer></script><script src="hobby-policy.js?v=20261205-compact-hobbies" defer></script><script src="app.js?v=20261205-compact-hobbies" defer></script></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>WEEKEND LAB · 작은 발견의 기록</title><link rel="stylesheet" href="guide.css?v=20261205-guide"><meta name="description" content="오늘의 경험과 활동 후 느낌을 기록하고, 다음 주말의 작은 발견을 찾아보세요."><link rel="icon" href="data:,"><link rel="stylesheet" href="styles.css?v=20261205-compact-hobbies"><script src="core.js?v=20261205-compact-hobbies" defer></script><script src="hobby-policy.js?v=20261205-compact-hobbies" defer></script><script src="app.js?v=20261205-compact-hobbies" defer></script></head>
 <body>
 <a class="skip" href="#content">본문으로 건너뛰기</a>
 <div class="outer-bar"><span>나를 알아가는 작은 실험실</span><span>EXPERIENCE JOURNAL</span></div>
@@ -48,10 +48,8 @@
 </section>
 <section id="ai-choices" class="page" hidden><div class="paper-hero compact"><p id="choice-source-label" hidden></p><h1 tabindex="-1" id="ai-choice-topic"></h1><p class="intro">원하는 활동을 선택하세요.</p></div><div class="page-body"><div id="ai-choices-list" class="recommendations"></div><form id="ai-custom-form" class="ai-custom" novalidate><h2>직접 정할게요</h2><label class="field-label" for="ai-custom-input">직접 정한 활동</label><input id="ai-custom-input" placeholder="예: 동네 공연 보러 가기" required><p id="ai-custom-error" class="error" role="alert"></p><button type="submit" class="accent">이 활동으로 시작하기</button></form></div></section>
 <section id="plan" class="page" hidden>
- <div class="paper-hero compact"><p class="eyebrow">EXPLORE / FIND YOUR PLACE</p><h1 tabindex="-1" id="chosen-title"></h1><p class="intro">어느 동네에서 시작해 볼까요?</p></div><form id="region-form" class="page-body narrow" novalidate><label for="region" class="field-label">찾아볼 지역</label><input id="region" placeholder="예: 성북구" autocomplete="address-level2" required><p class="privacy">지역과 선택한 활동을 조합해 외부 검색 링크를 만들어요.</p><p id="region-error" class="error" role="alert"></p><button class="accent" type="submit">이 지역에서 찾기</button></form>
-</section>
-<section id="results" class="page" hidden>
- <div class="page-body"><p class="eyebrow">EXPLORE / SEARCH LINKS</p><h1 tabindex="-1">경험을 시작할 단서</h1><p id="search-query" class="intro"></p><p class="disclosure">실시간 검색 결과가 아닙니다. 아래 링크에서 실제 운영 여부, 일정과 비용을 직접 확인해 주세요.</p><div id="search-links" class="search-links"></div><button class="text-button" data-go="plan">← 지역 다시 고르기</button></div>
+ <div class="paper-hero compact"><p class="eyebrow">FIRST EXPERIENCE / 작은 시작</p><h1 tabindex="-1" id="chosen-title"></h1><p class="intro">처음 해보는 당신을 위한 작은 가이드</p></div>
+ <div class="page-body guide-body"><div id="guide-content"></div><p id="guide-unavailable" class="empty" hidden>이 활동의 첫 체험 가이드는 제공되지 않았어요. 직접 정한 활동이나 이전에 찜한 활동에는 가이드가 없을 수 있어요.</p><p class="privacy">AI가 만든 시작 안내예요. 도구 사용법과 자신의 건강 상태를 확인하고, 위험하거나 전문 지도가 필요한 활동은 전문가의 도움을 받아 주세요.</p><p id="guide-error" class="error" role="alert"></p><button id="guide-save" class="accent" type="button">찜한 활동에 담기</button></div>
 </section>
 </main><nav class="bottom-nav" aria-label="주요 메뉴"><button data-go="home">홈</button><button data-go="write">오늘 기록</button><button data-go="weekly">기록 보기</button><button data-go="recs">취미찾기</button><button data-go="plans">찜한 활동</button></nav>
 <footer><span>WEEKEND LAB</span><span>기록은 이 브라우저에만 저장돼요. 브라우저 데이터를 지우면 기록도 사라집니다.</span></footer>
