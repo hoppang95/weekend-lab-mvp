@@ -19,6 +19,7 @@
 - 정말 좋았어요 / 좋았어요 / 그저 그랬어요 / 아쉬웠어요 / 정말 별로였어요
 - 하루 한 개 일상 기록이며 같은 날짜 재저장은 수정입니다. 추천 활동 완료는 별도 ID로 같은 날짜에 여러 개 보존됩니다.
 - 기록 보기에서 주간 탐색 및 수정. 찜한 활동도 후기·감정을 추가로 입력할 의무 없이 같은 형식으로 완료합니다.
+- ‘찜 해제’는 확인 후 처리합니다. 아직 안 해본 활동은 삭제하고, 완료한 활동은 찜 목록에서만 숨깁니다. 완료 기록·평가·주간 기록·요약·추천 제외 정책은 유지됩니다. 저장 실패 시 목록에서 먼저 지우지 않으며, 확인 직후 최신 저장 상태를 다시 읽어 다른 탭에서 완료한 기록도 보호합니다.
 - 취미 연결은 보수적인 별칭 사전을 사용합니다. ‘취미 연결 확인·수정’에서 직접 고칠 수 있습니다. 분류하지 못한 활동을 최저 평가하면 제외할 취미 이름을 한 번 확인합니다. 모든 입력을 AI가 자동 분류한다고 주장하지 않습니다.
 - 동일 취미의 가장 최근 활동일 평가가 ‘정말 별로였어요’면 두 추천군 모두에서 제외합니다. 최신 평가를 수정하거나 더 최근 활동에 다른 평가를 남기면 제외 해제됩니다. 과거 기록의 편집 시각은 더 최근 활동일보다 우선하지 않습니다.
 - 같은 활동일 충돌은 evaluatedAt, 그다음 안정적인 sourceKey 순으로 결정합니다. 복싱의 비선호를 수영 등 모든 운동으로 확대하지 않습니다.
@@ -53,7 +54,7 @@ PC의 localhost 링크를 휴대폰에서 열어도 PC 서버에 연결되지 �
 
     TZ=Asia/Seoul node --test tests/core.test.cjs tests/hobby-policy.test.cjs
     python3 -m unittest discover -s tests -p 'test_*.py' -v
-    WEEKEND_URL=http://127.0.0.1:8011 TZ=Asia/Seoul node --test tests/*.test.cjs
+    WEEKEND_URL=http://127.0.0.1:8011 TZ=Asia/Seoul node --test --test-concurrency=1 tests/*.test.cjs
 
 브라우저 검증에는 Playwright/Chromium이 필요합니다. 기존 설치가 없다면 `npm install --no-save --package-lock=false playwright`, `npx playwright install chromium`으로 개발 도구만 설치합니다.
 
