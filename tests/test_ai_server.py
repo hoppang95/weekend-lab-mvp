@@ -114,6 +114,25 @@ class ServerTests(unittest.TestCase):
             with err:
                 return err.code, json.load(err)
 
+    def test_guide_generation_waits_longer_without_automatic_retry(self):
+        real_urlopen = ai_server.urlopen
+        timeouts = []
+        def observed(req, timeout):
+            timeouts.append(timeout)
+            return real_urlopen(req, timeout=timeout)
+        with patch('ai_server.urlopen', side_effect=observed):
+            status, result = self.post({'mode': 'initial', 'entries': []})
+        self.assertEqual(status, 200)
+        self.assertEqual(timeouts, [180])
+        self.assertEqual(len(FakeUpstream.requests), 1)
+
+    def test_timeout_is_distinct_and_does_not_retry(self):
+        with patch('ai_server.urlopen', side_effect=TimeoutError('synthetic timeout')) as upstream:
+            status, result = self.post({'mode': 'initial', 'entries': []})
+        self.assertEqual(status, 504)
+        self.assertEqual(result, {'error': 'provider_timeout'})
+        self.assertEqual(upstream.call_count, 1)
+
     def test_v2_feedback_and_blacklist_are_enforced_beyond_model_instructions(self):
         entry = {'key': 'daily:2026-12-01', 'date': '2026-12-01', 'activityName': '복싱 입문', 'rating': '정말 별로였어요', 'feedbackVersion': 2, 'hobbyKey': '복싱', 'evaluatedAt': '2026-12-01T00:00:00Z'}
         data = response_data()

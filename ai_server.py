@@ -229,7 +229,7 @@ def request_provider(server, data):
     try:
         if server.provider == 'sophie':
             check_sophie_toolsets(server)
-        with urlopen(req, timeout=30) as response:
+        with urlopen(req, timeout=180) as response:
             raw = response.read(2_000_001)
         if len(raw) > 2_000_000:
             raise ValueError('upstream response too large')
@@ -255,7 +255,11 @@ def request_provider(server, data):
     except HTTPError as exc:
         exc.close()
         raise ValueError('provider_unavailable') from exc
-    except (URLError, TimeoutError, ValueError, KeyError, TypeError, json.JSONDecodeError) as exc:
+    except TimeoutError as exc:
+        raise ValueError('provider_timeout') from exc
+    except URLError as exc:
+        raise ValueError('provider_timeout' if isinstance(exc.reason, TimeoutError) else 'provider_unavailable') from exc
+    except (ValueError, KeyError, TypeError, json.JSONDecodeError) as exc:
         raise ValueError('provider_unavailable') from exc
 
 
@@ -327,8 +331,11 @@ class Handler(BaseHTTPRequestHandler):
             return
         try:
             result = request_provider(self.server, data)
-        except ValueError:
-            self._json(502, {'error': 'provider_unavailable'})
+        except ValueError as exc:
+            if str(exc) == 'provider_timeout':
+                self._json(504, {'error': 'provider_timeout'})
+            else:
+                self._json(502, {'error': 'provider_unavailable'})
             return
         self._json(200, result)
 
