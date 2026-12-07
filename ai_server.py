@@ -39,7 +39,7 @@ def topic_blocked(topic, excluded):
 
 
 MAX_BODY = 1_000_000
-STATIC = {'/mission-engine.js': 'mission-engine.js', '/missions.css': 'missions.css', '/home-ui.js': 'home-ui.js', '/home.css': 'home.css', '/achievements-ui.js': 'achievements-ui.js', '/achievements.css': 'achievements.css', '/guide.css': 'guide.css', '/hobby-summary.js': 'hobby-summary.js', '/summary-ui.js': 'summary-ui.js', '/summary.css': 'summary.css', '/hobby-policy.js': 'hobby-policy.js', '/hobby-aliases.json': 'hobby-aliases.json', '/': 'index.html', '/index.html': 'index.html', '/core.js': 'core.js', '/app.js': 'app.js', '/styles.css': 'styles.css'}
+STATIC = {'/mobile-ui.css': 'mobile-ui.css', '/mission-engine.js': 'mission-engine.js', '/missions.css': 'missions.css', '/home-ui.js': 'home-ui.js', '/home.css': 'home.css', '/achievements-ui.js': 'achievements-ui.js', '/achievements.css': 'achievements.css', '/guide.css': 'guide.css', '/hobby-summary.js': 'hobby-summary.js', '/summary-ui.js': 'summary-ui.js', '/summary.css': 'summary.css', '/hobby-policy.js': 'hobby-policy.js', '/hobby-aliases.json': 'hobby-aliases.json', '/': 'index.html', '/index.html': 'index.html', '/core.js': 'core.js', '/app.js': 'app.js', '/styles.css': 'styles.css'}
 
 
 def text(value, limit):

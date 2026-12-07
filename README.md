@@ -64,6 +64,10 @@ PC의 localhost 링크를 휴대폰에서 열어도 PC 서버에 연결되지 �
 
 기존 기록을 일괄 변환하거나 실제 데이터에 예시 성과를 설치하지 않습니다. 프로토타입의 합성 기록·고정 날짜·초기 배지는 제품에 넣지 않았습니다. 별도 배지 저장소 없이 유효한 완료 시도에서 성취를 계산하므로 저장 실패 시 보상이 먼저 생기지 않습니다.
 
+## 화면 기준
+
+최신 승인 시안(`tests/fixtures/approved-clean-home-v4.html`)의 색상·글꼴·간격·카드·탭·하단 메뉴를 `mobile-ui.css`로 실제 앱에 적용합니다. 시안 예시 데이터는 설치하지 않으며 날짜·활동 수·배지는 실제 저장된 기록을 사용합니다. 기존 주간 탐색·수정·모든 요약 지표·AI 안내/설정·직접 활동 입력·가이드·찜 해제·미션·도전 성과는 유지합니다. 화면 비교와 기능 검증 범위는 `docs/superpowers/prototype-visual-parity-verification.md`에 정리했습니다.
+
 ## 검증
 
     TZ=Asia/Seoul node --test tests/core.test.cjs tests/hobby-policy.test.cjs
