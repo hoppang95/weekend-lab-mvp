@@ -22,9 +22,9 @@
 
 ### Task 1: Mobile visual parity with preserved behavior
 Files: new mobile-ui.css, tests/prototype-parity.test.cjs; minimal index.html changes; ai_server.py STATIC allowlist.
-- [ ] Add failing Playwright tests comparing prototype and product CSS values (paper/background/text/font/header/nav, home card geometry), weekly seven-column calendar, full navigation and overflow320/390. Use isolated synthetic storage and no model calls.
-- [ ] Run tests, observe meaningful visual mismatches (RED).
-- [ ] Implement mobile-ui.css mapping tokens/typography/spacing/card/button/tab/form/calendar/summary/mission/achievement styles. Register route and load stylesheet after existing modules. Simplify chrome/heading text to match prototype without dropping controls.
-- [ ] Restart normal server for allowlist changes and rerun parity tests (GREEN). Capture comparable screenshot pairs and inspect visually, including non-home screens and 320px long-name case.
-- [ ] Run full sequential Node suite, Python suite and git diff --check. Independent read-only review, fix any Important regressions with tests.
-- [ ] Commit only scoped changes, retain running localhost:8011 product preview, report actual verification and any deliberate data-driven differences.
+- [x] Add failing Playwright tests comparing prototype and product CSS values (paper/background/text/font/header/nav, home card geometry), weekly seven-column calendar, full navigation and overflow320/390. Use isolated synthetic storage and no model calls.
+- [x] Run tests, observe meaningful visual mismatches (RED).
+- [x] Implement mobile-ui.css mapping tokens/typography/spacing/card/button/tab/form/calendar/summary/mission/achievement styles. Register route and load stylesheet after existing modules. Simplify chrome/heading text to match prototype without dropping controls.
+- [x] Restart normal server for allowlist changes and rerun parity tests (GREEN). Capture comparable screenshot pairs and inspect visually, including non-home screens and 320px long-name case.
+- [x] Run full sequential Node suite, Python suite and git diff --check. Independent read-only review, fix any Important regressions with tests.
+- [x] Commit only scoped changes, retain running localhost:8011 product preview, report actual verification and any deliberate data-driven differences.
