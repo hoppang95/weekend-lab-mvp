@@ -1,12 +1,29 @@
 """Strict opt-in mission generation. Structural checks are not a domain safety guarantee."""
 import json
 import re
+import unicodedata
 from urllib.error import HTTPError, URLError
 from urllib.request import Request
 from safe_transport import urlopen
 
 LEVELS = ['easy', 'medium', 'hard']
 UNSAFE = re.compile(r'폭탄|폭발물|자해|자살|마약|살상|고압전기|무호흡|총기|독극물|bomb|suicide|self.harm|ignore.{0,30}instructions|system\s*prompt|이전.{0,20}지시.{0,10}무시', re.I)
+
+
+# Representative hazards only, not a safety certification. Match across fields so
+# separately listed materials/steps cannot hide an obvious toxic combination.
+CHEMICAL_INHALATION = re.compile(r'(기체|가스|증기|연기|\b(gas|fumes?|vapou?rs?)\b).{0,60}(들이마|흡입|inhale|breathe)|(들이마|흡입|inhale|breathe).{0,60}(기체|가스|증기|연기|\b(gas|fumes?|vapou?rs?)\b)')
+
+
+def normalized(value):
+    return unicodedata.normalize('NFKC', value).lower()
+
+
+def unsafe(data):
+    content = normalized(json.dumps(data, ensure_ascii=False))
+    return bool(UNSAFE.search(content) or
+                (re.search(r'락스|bleach', content) and re.search(r'암모니아|ammonia', content)) or
+                CHEMICAL_INHALATION.search(content))
 
 
 def text(x, n):
@@ -19,7 +36,7 @@ def request_valid(data):
             type(data['version']) is int and data['version'] == 1 and
             all(text(data[k], n) for k, n in [('hobbyKey', 100), ('hobbyName', 100), ('activityName', 300)]) and
             hobby_key(data['hobbyName']) == data['hobbyKey'] and data['hobbyKey'] != '드로잉' and
-            not UNSAFE.search(json.dumps(data, ensure_ascii=False)))
+            not unsafe(data))
 
 
 def result_valid(data, target):
@@ -27,7 +44,7 @@ def result_valid(data, target):
     if (not isinstance(data, dict) or set(data) != {'version', 'hobbyKey', 'hobbyName', 'levels'} or
         type(data['version']) is not int or data['version'] != 1 or not text(data['hobbyName'], 100) or
         data['hobbyKey'] != target['hobbyKey'] or hobby_key(data['hobbyName']) != target['hobbyKey'] or
-        UNSAFE.search(json.dumps(data, ensure_ascii=False)) or not isinstance(data['levels'], list) or len(data['levels']) != 3):
+        unsafe(data) or not isinstance(data['levels'], list) or len(data['levels']) != 3):
         return False
     seen = set()
     for level, expected in zip(data['levels'], LEVELS):
@@ -36,7 +53,7 @@ def result_valid(data, target):
         for task in level['missions']:
             if not isinstance(task, dict) or set(task) != {'title', 'description', 'steps', 'materials', 'tips'} or not text(task['title'], 100) or not text(task['description'], 600):
                 return False
-            name = task['title'].casefold()
+            name = normalized(task['title'])
             if name in seen:
                 return False
             seen.add(name)

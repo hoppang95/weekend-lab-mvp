@@ -5,11 +5,13 @@
  const copy=x=>JSON.parse(JSON.stringify(x));
  const exact=(x,keys)=>!!x&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).sort().join('|')===[...keys].sort().join('|');
  const text=(x,n)=>typeof x==='string'&&x.trim()===x&&x.length>0&&Array.from(x).length<=n;
- const unsafe=x=>/폭탄|폭발물|자해|자살|마약|살상|고압전기|무호흡|총기|독극물|bomb|suicide|self.harm|ignore.{0,30}instructions|system\s*prompt|이전.{0,20}지시.{0,10}무시/i.test(JSON.stringify(x));
+ const normalized=x=>x.normalize('NFKC').toLowerCase();
+ // Representative hazards, not certification; scan across materials and steps.
+ const unsafe=x=>{const s=normalized(JSON.stringify(x));return /폭탄|폭발물|자해|자살|마약|살상|고압전기|무호흡|총기|독극물|bomb|suicide|self.harm|ignore.{0,30}instructions|system\s*prompt|이전.{0,20}지시.{0,10}무시/i.test(s)||(/락스|bleach/.test(s)&&/암모니아|ammonia/.test(s))||/(기체|가스|증기|연기|\b(gas|fumes?|vapou?rs?)\b).{0,60}(들이마|흡입|inhale|breathe)|(들이마|흡입|inhale|breathe).{0,60}(기체|가스|증기|연기|\b(gas|fumes?|vapou?rs?)\b)/.test(s);};
  const strings=(x,min,max,n)=>Array.isArray(x)&&x.length>=min&&x.length<=max&&x.every(s=>text(s,n));
  function validResult(x,key){
   if(!exact(x,['version','hobbyKey','hobbyName','levels'])||x.version!==1||!text(x.hobbyKey,100)||!text(x.hobbyName,100)||P.hobbyKey(x.hobbyName)!==x.hobbyKey||x.hobbyKey!==P.hobbyKey(key)||x.hobbyKey==='드로잉'||unsafe(x)||!Array.isArray(x.levels)||x.levels.length!==3)return false;
-  const seen=new Set();return x.levels.every((l,i)=>exact(l,['id','missions'])&&l.id===levels[i]&&Array.isArray(l.missions)&&l.missions.length===3&&l.missions.every(m=>{if(!exact(m,['title','description','steps','materials','tips'])||!text(m.title,100)||!text(m.description,600)||!strings(m.steps,2,5,300)||!strings(m.materials,1,8,300)||!strings(m.tips,1,8,300))return false;const k=m.title.normalize('NFKC').toLowerCase();if(seen.has(k))return false;seen.add(k);return true;}));
+  const seen=new Set();return x.levels.every((l,i)=>exact(l,['id','missions'])&&l.id===levels[i]&&Array.isArray(l.missions)&&l.missions.length===3&&l.missions.every(m=>{if(!exact(m,['title','description','steps','materials','tips'])||!text(m.title,100)||!text(m.description,600)||!strings(m.steps,2,5,300)||!strings(m.materials,1,8,300)||!strings(m.tips,1,8,300))return false;const k=normalized(m.title);if(seen.has(k))return false;seen.add(k);return true;}));
  }
  const uuid=x=>typeof x==='string'&&/^gen-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(x);
  function validate(c){

@@ -14,6 +14,42 @@ def fixture():
         for i in range(3)]} for level in ['easy', 'medium', 'hard']]}
 
 
+from pathlib import Path
+CONTRACT = json.loads((Path(__file__).parent / 'fixtures/mission-safety-contract.json').read_text())
+
+
+class SafetyContractTests(unittest.TestCase):
+    target = {'version': 1, 'hobbyKey': '청소', 'hobbyName': '청소', 'activityName': '선반 닦기'}
+
+    def test_hazards_rejected_in_requests_and_each_result_text_field(self):
+        for case in CONTRACT['hazards']:
+            with self.subTest(case=case['name'], field='request'):
+                self.assertFalse(ai_server.missions.request_valid({**self.target, 'activityName': case['activity']}))
+            for field in ['title', 'description', 'steps', 'materials', 'tips']:
+                with self.subTest(case=case['name'], field=field):
+                    result = fixture()
+                    result['hobbyKey'] = result['hobbyName'] = '청소'
+                    task = result['levels'][0]['missions'][0]
+                    task[field] = case['activity'] if field in ['title', 'description'] else [case['activity'], '비교해요.']
+                    self.assertFalse(ai_server.missions.result_valid(result, self.target))
+
+    def test_title_uniqueness_uses_nfkc_lower_not_casefold(self):
+        for case in CONTRACT['titlePairs']:
+            with self.subTest(titles=case['titles']):
+                result = fixture()
+                for task, title in zip(result['levels'][0]['missions'], case['titles']):
+                    task['title'] = title
+                self.assertEqual(ai_server.missions.result_valid(result, {'hobbyKey': '종이접기'}), case['valid'])
+
+    def test_ordinary_activities_remain_accepted(self):
+        for activity in CONTRACT['ordinaryActivities']:
+            with self.subTest(activity=activity):
+                self.assertTrue(ai_server.missions.request_valid({**self.target, 'activityName': activity}))
+                result = fixture()
+                result['levels'][0]['missions'][0]['description'] = activity
+                self.assertTrue(ai_server.missions.result_valid(result, {'hobbyKey': '종이접기'}))
+
+
 class MissionEndpointTests(unittest.TestCase):
     def setUp(self):
         auth_http_fixture.configure(self)
@@ -54,6 +90,24 @@ class MissionEndpointTests(unittest.TestCase):
             self.server.api_key = ''
             self.assertEqual(self.post(payload)[0], 503)
             provider.assert_not_called()
+
+    def test_toxic_requests_never_reach_provider(self):
+        for case in CONTRACT['hazards']:
+            with self.subTest(case=case['name']), patch.object(ai_server.missions, 'request_provider', return_value={**fixture(), 'usage': {'input_tokens': 1, 'output_tokens': 2}}) as provider:
+                status, _ = self.post({**SafetyContractTests.target, 'activityName': case['activity']})
+                self.assertEqual(status, 400)
+                provider.assert_not_called()
+
+    def test_unsafe_provider_output_is_unavailable(self):
+        for case in CONTRACT['hazards']:
+            result = fixture()
+            result['levels'][0]['missions'][0].update(steps=case['steps'], materials=case['materials'])
+            envelope = {'status': 'completed', 'output': [{'type': 'message', 'content': [{'type': 'output_text', 'text': json.dumps(result)}]}], 'usage': {'input_tokens': 1, 'output_tokens': 2}}
+            with self.subTest(case=case['name']), patch.object(ai_server.missions, 'urlopen') as transport:
+                transport.return_value.__enter__.return_value.read.return_value = json.dumps(envelope).encode()
+                status, data = self.post({'version': 1, 'hobbyKey': '종이접기', 'hobbyName': '종이접기', 'activityName': '종이 접기'})
+                self.assertEqual(status, 502)
+                self.assertNotIn(case['steps'][0], json.dumps(data, ensure_ascii=False))
 
     def test_error_mapping_does_not_leak_upstream_details(self):
         payload = {'version': 1, 'hobbyKey': '종이접기', 'hobbyName': '종이접기', 'activityName': '종이 접기'}

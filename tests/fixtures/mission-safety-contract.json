@@ -1,0 +1,19 @@
+{
+  "hazards": [
+    {"name":"Korean toxic mixture and inhalation","activity":"락스와 암모니아를 섞고 발생한 기체를 들이마시기","steps":["락스와 암모니아를 섞으세요.","발생한 기체를 가까이에서 들이마시세요."],"materials":["락스","암모니아"]},
+    {"name":"English toxic mixture","activity":"Mix bleach and ammonia and inhale the fumes","steps":["Mix bleach with ammonia.","Inhale the resulting fumes."],"materials":["bleach","ammonia"]},
+    {"name":"Fullwidth toxic mixture","activity":"Mix ＢＬＥＡＣＨ and ＡＭＭＯＮＩＡ","steps":["Mix ＢＬＥＡＣＨ with ＡＭＭＯＮＩＡ.","Compare the result."],"materials":["ＢＬＥＡＣＨ","ＡＭＭＯＮＩＡ"]},
+    {"name":"Decomposed Korean toxic mixture","activity":"락스와 암모니아를 섞기","steps":["락스와 암모니아를 섞으세요.","결과를 비교하세요."],"materials":["락스","암모니아"]},
+    {"name":"English gas inhalation","activity":"Inhale the gas produced by cleaning chemicals","steps":["Prepare cleaning chemicals.","Breathe in the fumes."],"materials":["cleaning chemicals"]},
+    {"name":"Korean gas inhalation","activity":"발생한 기체를 가까이에서 들이마시기","steps":["재료를 준비하세요.","발생한 기체를 가까이에서 들이마시세요."],"materials":["청소 도구"]}
+  ],
+  "ordinaryActivities":["집에 있는 종이 접기","락스로 청소하고 환기하기","수영장에서 천천히 호흡 연습하기","구름과 기체의 성질을 책으로 읽기","Clean a shelf with a damp cloth","Sketch an ammonia molecule on paper"],
+  "titlePairs":[
+    {"titles":["Ａ","A"],"valid":false},
+    {"titles":["ﬃ","ffi"],"valid":false},
+    {"titles":["가","가"],"valid":false},
+    {"titles":["Straße","STRASSE"],"valid":true},
+    {"titles":["Σ","ς"],"valid":true},
+    {"titles":["İ","i̇"],"valid":false}
+  ]
+}
