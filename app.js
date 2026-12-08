@@ -35,11 +35,11 @@
   if(plansError){list.append(node('p',plansError,'error'));return;}
   if(savedTab==='missions')for(const h of M.catalog()){
    const state=M.progress(plans).find(p=>p.hobbyKey===h.key),pending=plans.some(p=>M.validMetadata(p.mission)&&p.mission.hobbyKey===h.key&&!p.hiddenFromSaved);
-   if(!state&&!pending)continue;const card=node('section',undefined,'mission-card');card.append(node('h2',h.name),node('p',`배지 ${state?.badges.length||0}개 · ${h.levels.find(l=>l.id===(state?.unlockedDifficulty||'easy')).label} 난이도까지 열림`),missionButton('내 도전 이어하기',()=>openMissions(h.key,'saved')),missionButton('배지 모아보기',()=>window.WeekendJournal?.openTab('achievements'),'text-button'));progress.append(card);
+   const started=!!state||pending,card=node('section',undefined,'mission-card');card.append(node('h2',h.name),node('p',started?`배지 ${state?.badges.length||0}개 · ${h.levels.find(l=>l.id===(state?.unlockedDifficulty||'easy')).label} 난이도까지 열림`:'쉬운 미션부터 원하는 과제를 골라 도전해 보세요.'),missionButton(started?'내 도전 이어하기':'미션 살펴보기',()=>openMissions(h.key,'saved')));if(started)card.append(missionButton('배지 모아보기',()=>window.WeekendJournal?.openTab('achievements'),'text-button'));progress.append(card);
   }
   const visible=plans.filter(p=>!p.hiddenFromSaved&&(savedTab==='missions'?M.validMetadata(p.mission):!M.validMetadata(p.mission)));
-  if(!visible.length){list.append(node('p',savedTab==='missions'?'아직 찜한 미션이 없어요. 완료 이력과 배지는 유지돼요.':'아직 찜한 활동이 없어요. 취미찾기에서 가이드를 읽고 담아 보세요.','empty'));return;}
-  for(const p of visible){const row=node('article',undefined,'memory-row');row.dataset.savedId=p.id;const body=node('div');body.append(node('p',p.activityName,'memory-text'),node('p',p.outcome?`${p.outcome.date} · 기록 완료`:'아직 해보기 전이에요.','memory-rating'));const buttons=node('div',undefined,'plan-actions');buttons.append(missionButton('가이드 보기',()=>openSavedGuide(p.id)),missionButton(p.outcome?'주간 기록에서 보기':'해봤어요',()=>{if(p.outcome)openPlanRecord(p.id);else if(M.validMetadata(p.mission)){openMission(p.mission.missionId,'saved',p.id);startMissionAttempt();}else openRecommendedDay(p.id,C.localDate(),'');}),missionButton('찜 해제',()=>unfavoritePlan(p.id),'text-button'));row.append(body,buttons);list.append(row);}
+  if(!visible.length){list.append(node('p',savedTab==='missions'?'아직 찜한 미션이 없어요. 위의 미션 살펴보기 또는 내 도전 이어하기에서 원하는 미션을 담아 보세요. 현재 드로잉 미션을 제공해요.':'아직 찜한 활동이 없어요. 취미찾기에서 가이드를 읽고 담아 보세요.','empty'));return;}
+  for(const p of visible){const row=node('article',undefined,'memory-row');row.dataset.savedId=p.id;const body=node('div');body.append(node('p',p.activityName,'memory-text'),node('p',p.outcome?`${p.outcome.date} · 기록 완료`:'아직 해보기 전이에요.','memory-rating'));const buttons=node('div',undefined,'plan-actions');buttons.append(missionButton('가이드 보기',()=>openSavedGuide(p.id)),missionButton(p.outcome?'주간 기록에서 보기':'해봤어요',()=>{if(p.outcome)openPlanRecord(p.id);else if(M.validMetadata(p.mission)){openMission(p.mission.missionId,'saved',p.id);startMissionAttempt();}else openRecommendedDay(p.id,C.localDate(),'');}),missionButton('목록에서 삭제',()=>unfavoritePlan(p.id),'secondary delete-saved'));row.append(body,buttons);list.append(row);}
  }
  document.querySelectorAll('[data-saved-tab]').forEach(b=>{b.onclick=()=>{savedTab=b.dataset.savedTab;renderPlans();history.replaceState(viewState(),'',location.href);};});
  function missionButton(text,action,className='secondary'){const b=node('button',text,className);b.type='button';b.onclick=action;return b;}
@@ -71,7 +71,7 @@
  function openPlanRecord(id){loadRecords();const p=plans.find(p=>p.id===id&&p.outcome);if(!p){$('status').textContent=storageError||'활동 기록을 찾을 수 없어요.';return;}selectedWeekStart=C.weekStart(p.outcome.date);go('weekly');setTimeout(()=>{const row=[...$('record-list').querySelectorAll('[data-plan-id]')].find(e=>e.dataset.planId===id);if(row){row.classList.add('mission-source');row.setAttribute('tabindex','-1');row.focus({preventScroll:true});row.scrollIntoView({block:'center'});}},0);}
 
  function unfavoritePlan(id){
-  if(!window.confirm('찜한 활동에서 해제할까요?\n아직 안 해본 활동은 삭제하고, 이미 해본 활동의 기록·평가·요약은 그대로 유지해요.'))return;
+  if(!window.confirm('찜 목록에서 삭제할까요?\n아직 안 해본 활동은 삭제하고, 이미 해본 활동의 기록·평가·요약·배지는 그대로 유지해요.'))return;
   const latest=C.readPlans(storage());if(latest.error){$('status').textContent=latest.error;return;}
   const target=latest.plans.find(p=>p.id===id);if(!target){renderPlans();$('status').textContent='이미 찜 목록에서 해제된 활동이에요.';return;}
   const next=target.outcome?latest.plans.map(p=>p.id===id?{...p,hiddenFromSaved:true,...(M.validMetadata(p.mission)?{favorite:false}:{})}:p):latest.plans.filter(p=>p.id!==id);
