@@ -1,5 +1,6 @@
 """Loopback-only static server and opt-in AI recommendation proxy."""
 import json
+import ai_missions as missions
 import mimetypes
 import os
 import re
@@ -39,7 +40,7 @@ def topic_blocked(topic, excluded):
 
 
 MAX_BODY = 1_000_000
-STATIC = {'/mobile-ui.css': 'mobile-ui.css', '/mission-engine.js': 'mission-engine.js', '/missions.css': 'missions.css', '/home-ui.js': 'home-ui.js', '/home.css': 'home.css', '/achievements-ui.js': 'achievements-ui.js', '/achievements.css': 'achievements.css', '/guide.css': 'guide.css', '/hobby-summary.js': 'hobby-summary.js', '/summary-ui.js': 'summary-ui.js', '/summary.css': 'summary.css', '/hobby-policy.js': 'hobby-policy.js', '/hobby-aliases.json': 'hobby-aliases.json', '/': 'index.html', '/index.html': 'index.html', '/core.js': 'core.js', '/app.js': 'app.js', '/styles.css': 'styles.css'}
+STATIC = {'/mission-catalogs.js': 'mission-catalogs.js', '/mission-generation.js': 'mission-generation.js', '/mobile-ui.css': 'mobile-ui.css', '/mission-engine.js': 'mission-engine.js', '/missions.css': 'missions.css', '/home-ui.js': 'home-ui.js', '/home.css': 'home.css', '/achievements-ui.js': 'achievements-ui.js', '/achievements.css': 'achievements.css', '/guide.css': 'guide.css', '/hobby-summary.js': 'hobby-summary.js', '/summary-ui.js': 'summary-ui.js', '/summary.css': 'summary.css', '/hobby-policy.js': 'hobby-policy.js', '/hobby-aliases.json': 'hobby-aliases.json', '/': 'index.html', '/index.html': 'index.html', '/core.js': 'core.js', '/app.js': 'app.js', '/styles.css': 'styles.css'}
 
 
 def text(value, limit):
@@ -299,7 +300,8 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(raw)
 
     def do_POST(self):
-        if urlsplit(self.path).path != '/api/recommend':
+        mission_request = urlsplit(self.path).path == '/api/missions'
+        if urlsplit(self.path).path not in {'/api/recommend', '/api/missions'}:
             self._json(404, {'error': 'not_found'})
             return
         if not self._same_origin():
@@ -320,17 +322,17 @@ class Handler(BaseHTTPRequestHandler):
         except (UnicodeDecodeError, json.JSONDecodeError):
             self._json(400, {'error': 'invalid_request'})
             return
-        if request_over_capacity(data):
+        if not mission_request and request_over_capacity(data):
             self._json(413, {'error': 'request_too_large'})
             return
-        if not request_valid(data):
+        if not (missions.request_valid(data) if mission_request else request_valid(data)):
             self._json(400, {'error': 'invalid_request'})
             return
         if not self.server.api_key:
             self._json(503, {'error': 'key_missing'})
             return
         try:
-            result = request_provider(self.server, data)
+            result = missions.request_provider(self.server, data) if mission_request else request_provider(self.server, data)
         except ValueError as exc:
             if str(exc) == 'provider_timeout':
                 self._json(504, {'error': 'provider_timeout'})

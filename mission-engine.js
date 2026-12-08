@@ -1,5 +1,5 @@
 /* Fixed, versioned tasks. Pure: importing never reads storage or calls AI. */
-(function(root,factory){if(typeof module==='object'&&module.exports)module.exports=factory(require('./core.js'),require('./hobby-policy.js'));else root.WeekendMissions=factory(root.WeekendCore,root.WeekendHobbyPolicy);})(globalThis,function(C,P){
+(function(root,factory){if(typeof module==='object'&&module.exports)module.exports=factory(require('./core.js'),require('./hobby-policy.js'),require('./mission-catalogs.js'));else root.WeekendMissions=factory(root.WeekendCore,root.WeekendHobbyPolicy,root.WeekendMissionCatalogs);})(globalThis,function(C,P,K){
  'use strict';
  const ids=['easy','medium','hard'],labels=['쉬움','보통','어려움'];
  const tasks=[
@@ -15,15 +15,19 @@
  ].map(([id,title,description,steps])=>({id,title,description,steps,materials:['종이','집에 있는 연필','관찰할 대상'],tips:['기존 도구로 시작해도 충분해요.','무리하지 말고 편한 자세로 해보세요.']}));
  const hobby={key:'드로잉',name:'드로잉',version:1,levels:ids.map((id,i)=>({id,label:labels[i],missions:tasks.filter(m=>m.id.startsWith(id+'-'))}))};
  const copy=value=>JSON.parse(JSON.stringify(value));
- function catalog(){return [copy(hobby)];}
- function getHobby(key){return P.hobbyKey(key)==='드로잉'?copy(hobby):null;}
- function getMission(id){const m=tasks.find(m=>m.id===id);if(!m)return null;const difficulty=id.split('-')[0];return {hobbyKey:hobby.key,hobbyName:hobby.name,catalogVersion:1,difficulty,difficultyLabel:labels[ids.indexOf(difficulty)],...copy(m)};}
- function validMetadata(value){const m=value&&getMission(value.missionId);return !!m&&value.version===1&&value.catalogVersion===1&&value.hobbyKey===m.hobbyKey&&value.difficulty===m.difficulty;}
- function missionForPlan(plan){return plan&&!plan.demo&&!plan.outcome?.demo&&validMetadata(plan.mission)?getMission(plan.mission.missionId):null;}
+
  function validEarnedAt(at){if(typeof at!=='string'||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/.test(at))return false;const normalized=at.includes('.')?at:at.replace('Z','.000Z');return Number.isFinite(Date.parse(at))&&new Date(at).toISOString()===normalized&&Date.parse(at)<=Date.now();}
- function completed(plans){const seen=new Set();return (Array.isArray(plans)?plans:[]).filter(p=>{if(!p||typeof p.id!=='string'||!p.id||seen.has(p.id)||p.demo||p.outcome?.demo||!validMetadata(p.mission)||!p.outcome||!C.validDate(p.outcome.date)||C.validateOutcome(p.outcome)||!validEarnedAt(p.missionCompletedAt))return false;seen.add(p.id);return true;}).sort((a,b)=>Date.parse(a.missionCompletedAt)-Date.parse(b.missionCompletedAt));}
- function acceptedAttempts(plans){const accepted=[],earned=new Set();for(const p of completed(plans)){const index=ids.indexOf(p.mission.difficulty);if(index>0&&!earned.has(ids[index-1]))continue;accepted.push(p);earned.add(p.mission.difficulty);}return accepted;}
- function progress(plans){const accepted=acceptedAttempts(plans),badges=[];for(const p of accepted){const index=ids.indexOf(p.mission.difficulty);if(!badges.some(b=>b.difficulty===p.mission.difficulty))badges.push({difficulty:p.mission.difficulty,label:labels[index],sourcePlanId:p.id,earnedAt:p.missionCompletedAt,activityDate:p.outcome.date});}if(!accepted.length)return [];return [{hobbyKey:hobby.key,hobbyName:hobby.name,unlockedDifficulty:ids[Math.min(badges.length,2)],badges,completedMissionCount:new Set(accepted.map(p=>p.mission.missionId)).size,attemptCount:accepted.length}];}
- function isUnlocked(plans,id){const m=getMission(id);if(!m)return false;return ids.indexOf(m.difficulty)<=ids.indexOf(progress(plans)[0]?.unlockedDifficulty||'easy');}
- return {catalog,getHobby,getMission,validMetadata,missionForPlan,acceptedAttempts,progress,isUnlocked};
+
+ function withCatalogs(catalogs){
+  if(!K.validList(catalogs))throw Error('Invalid mission catalogs');
+  const hobbies=[copy(hobby),...copy(catalogs)],all=hobbies.flatMap(h=>h.levels.flatMap(l=>l.missions.map(m=>({...m,hobbyKey:h.key,hobbyName:h.name,catalogVersion:h.version,...(h.id?{catalogId:h.id}:{}),difficulty:l.id,difficultyLabel:l.label}))));
+  const catalog=()=>copy(hobbies),getHobby=key=>copy(hobbies.find(h=>h.key===P.hobbyKey(key))||null),getMission=id=>copy(all.find(m=>m.id===id)||null);
+  const validMetadata=v=>{const m=v&&getMission(v.missionId);return !!m&&v.version===1&&v.catalogVersion===m.catalogVersion&&v.hobbyKey===m.hobbyKey&&v.difficulty===m.difficulty&&(m.catalogId?v.catalogId===m.catalogId:!v.catalogId);};
+  const missionForPlan=p=>p&&!p.demo&&!p.outcome?.demo&&validMetadata(p.mission)?getMission(p.mission.missionId):null;
+  function acceptedAttempts(plans){const seen=new Set(),earned=new Map(),accepted=[];const rows=(Array.isArray(plans)?plans:[]).filter(p=>p&&typeof p.id==='string'&&p.id&&!p.demo&&!p.outcome?.demo&&validMetadata(p.mission)&&p.outcome&&C.validDate(p.outcome.date)&&!C.validateOutcome(p.outcome)&&validEarnedAt(p.missionCompletedAt)).sort((a,b)=>Date.parse(a.missionCompletedAt)-Date.parse(b.missionCompletedAt));for(const p of rows){if(seen.has(p.id))continue;seen.add(p.id);const key=p.mission.hobbyKey,badges=earned.get(key)||new Set(),i=ids.indexOf(p.mission.difficulty);if(i>0&&!badges.has(ids[i-1]))continue;accepted.push(p);badges.add(ids[i]);earned.set(key,badges);}return accepted;}
+  function progress(plans){const accepted=acceptedAttempts(plans);return hobbies.flatMap(h=>{const rows=accepted.filter(p=>p.mission.hobbyKey===h.key);if(!rows.length)return [];const badges=[];for(const p of rows)if(!badges.some(b=>b.difficulty===p.mission.difficulty))badges.push({difficulty:p.mission.difficulty,label:labels[ids.indexOf(p.mission.difficulty)],sourcePlanId:p.id,earnedAt:p.missionCompletedAt,activityDate:p.outcome.date});return [{hobbyKey:h.key,hobbyName:h.name,unlockedDifficulty:ids[Math.min(badges.length,2)],badges,completedMissionCount:new Set(rows.map(p=>p.mission.missionId)).size,attemptCount:rows.length}];});}
+  const isUnlocked=(plans,id)=>{const m=getMission(id);return !!m&&ids.indexOf(m.difficulty)<=ids.indexOf(progress(plans).find(p=>p.hobbyKey===m.hobbyKey)?.unlockedDifficulty||'easy');};
+  return {catalog,getHobby,getMission,validMetadata,missionForPlan,acceptedAttempts,progress,isUnlocked,withCatalogs};
+ }
+ return withCatalogs([]);
 });
