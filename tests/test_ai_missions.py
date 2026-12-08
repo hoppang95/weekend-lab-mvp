@@ -4,6 +4,7 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
 import ai_server
+import auth_http_fixture
 
 
 def fixture():
@@ -15,10 +16,12 @@ def fixture():
 
 class MissionEndpointTests(unittest.TestCase):
     def setUp(self):
+        auth_http_fixture.configure(self)
         import threading
         self.server = ai_server.create_server(port=0, api_key='test-only')
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
         self.thread.start()
+        self.cookie = auth_http_fixture.login(self.server)
 
     def tearDown(self):
         self.server.shutdown()
@@ -29,7 +32,7 @@ class MissionEndpointTests(unittest.TestCase):
         from http.client import HTTPConnection
         conn = HTTPConnection('127.0.0.1', self.server.server_port)
         host = f'127.0.0.1:{self.server.server_port}'
-        headers = {'Content-Type': content_type, 'Origin': 'http://' + host if origin else 'https://other.invalid', **extra}
+        headers = {'Cookie': self.cookie, 'Content-Type': content_type, 'Origin': 'http://' + host if origin else 'https://other.invalid', **extra}
         conn.request('POST', '/api/missions', json.dumps(data), headers)
         response = conn.getresponse()
         result = response.status, json.loads(response.read())

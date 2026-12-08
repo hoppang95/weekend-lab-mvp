@@ -2,7 +2,8 @@
 import json
 import re
 from urllib.error import HTTPError, URLError
-from urllib.request import Request, urlopen
+from urllib.request import Request
+from safe_transport import urlopen
 
 LEVELS = ['easy', 'medium', 'hard']
 UNSAFE = re.compile(r'폭탄|폭발물|자해|자살|마약|살상|고압전기|무호흡|총기|독극물|bomb|suicide|self.harm|ignore.{0,30}instructions|system\s*prompt|이전.{0,20}지시.{0,10}무시', re.I)

@@ -9,6 +9,7 @@ from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 import ai_server
+import auth_http_fixture
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -82,6 +83,7 @@ class FakeUpstream(BaseHTTPRequestHandler):
 
 class ServerTests(unittest.TestCase):
     def setUp(self):
+        auth_http_fixture.configure(self)
         FakeUpstream.requests = []
         FakeUpstream.output = None
         FakeUpstream.status = 200
@@ -92,10 +94,13 @@ class ServerTests(unittest.TestCase):
         self.upstream_thread = threading.Thread(target=self.upstream.serve_forever, daemon=True)
         self.upstream_thread.start()
         upstream_url = f'http://127.0.0.1:{self.upstream.server_port}/v1/responses'
-        self.server = ai_server.create_server(port=0, root=ROOT, api_key='test-key', api_url=upstream_url)
+        self.server = ai_server.create_server(port=0, root=ROOT, api_key='test-key')
+        # Test-owned fake upstream; production factory still rejects remote HTTP.
+        self.server.api_url = upstream_url
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
         self.thread.start()
         self.origin = f'http://127.0.0.1:{self.server.server_port}'
+        self.cookie = auth_http_fixture.login(self.server)
 
     def tearDown(self):
         for server, thread in [(self.server, self.thread), (self.upstream, self.upstream_thread)]:
@@ -106,7 +111,7 @@ class ServerTests(unittest.TestCase):
     def post(self, data, origin=None, content_type='application/json'):
         data = {'policyVersion': 3, 'excludedHobbies': [], **data}
         raw = json.dumps(data).encode()
-        req = Request(self.origin + '/api/recommend', raw, {'Content-Type': content_type, 'Origin': self.origin if origin is None else origin})
+        req = Request(self.origin + '/api/recommend', raw, {'Cookie': self.cookie, 'Content-Type': content_type, 'Origin': self.origin if origin is None else origin})
         try:
             with urlopen(req, timeout=5) as res:
                 return res.status, json.load(res)
@@ -170,6 +175,7 @@ class ServerTests(unittest.TestCase):
             connection.putrequest('POST', '/api/recommend')
             connection.putheader('Content-Type', 'application/json')
             connection.putheader('Origin', self.origin)
+            connection.putheader('Cookie', self.cookie)
             connection.putheader('Content-Length', '1100000')
             connection.endheaders()
             self.assertEqual(connection.getresponse().status, 413)
@@ -207,7 +213,7 @@ class ServerTests(unittest.TestCase):
         self.assertNotIn('text', sent)
         self.assertEqual(sent['model'], 'sophie')
         self.assertIn(entry['review'], sent['input'])
-        with urlopen(self.origin + '/api/provider') as res:
+        with urlopen(Request(self.origin + '/api/provider', headers={'Cookie': self.cookie})) as res:
             metadata = json.load(res)
         self.assertEqual(metadata, {'provider': 'sophie'})
         self.assertNotIn('test-key', json.dumps(metadata))
