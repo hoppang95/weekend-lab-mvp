@@ -4,7 +4,7 @@ const {chromium}=require('playwright');
 let browser;
 before(async()=>{browser=await chromium.launch({headless:true});});
 after(async()=>{await browser?.close();});
-const base=process.env.WEEKEND_URL||'http://127.0.0.1:8011';
+const base=require('./auth-fixture.cjs').base;
 const actual={d:'2026-10-28',n:'서점 방문',moods:['호기심'],rating:'새롭고 좋았음'};
 const demo={d:'2026-10-27',n:'가짜 예시',moods:['편안함'],rating:'가끔 하면 좋음',demo:true};
 const completed={id:'p1',activityName:'도자기 만들기',category:'a',recommendedAt:'2026-10-27',outcome:{date:'2026-10-28',review:'친구와 흙을 만지는 시간이 좋았다',moods:['뿌듯함'],rating:'자주 하고 싶음'}};
@@ -12,7 +12,7 @@ function guide(activityName){return {activityName,introduction:'작게 시도하
 function item(name){const variants=[`${name} 손으로 해보기`,`${name} 천천히 해보기`,`${name} 색다르게 해보기`];return {hobbyKey:name,variantHobbyKeys:[name,name,name],name,description:'작은 활동',reason:'기록에서 좋아한 경험과 연결',variants,guides:variants.map(guide)};}
 function result(){return {policyVersion:3,summary:'손으로 만드는 활동을 좋아함',a:[item('도자기'),item('책방'),item('산책')],b:[item('댄스'),item('식물'),item('그림')],usage:{input_tokens:321,output_tokens:123}};}
 async function setup({records=[actual,demo],plans=[completed],response=result(),handler,provider=()=> 'openai'}={}){
- const context=await browser.newContext({viewport:{width:1280,height:900},timezoneId:'Asia/Seoul'}),page=await context.newPage(),requests=[];
+ const context=await require('./auth-fixture.cjs').context(browser,{viewport:{width:1280,height:900},timezoneId:'Asia/Seoul'}),page=await context.newPage(),requests=[];
  page.setDefaultTimeout(2500);
  await page.addInitScript(({records,plans})=>{if(!sessionStorage.aiSeeded){localStorage.setItem('records',JSON.stringify({records,demoState:'cleared'}));localStorage.setItem('weekend-plans',JSON.stringify(plans));sessionStorage.aiSeeded='1';}}, {records,plans});
  await page.clock.install({time:new Date('2026-10-29T09:00:00+09:00')});

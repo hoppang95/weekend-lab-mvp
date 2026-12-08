@@ -1,11 +1,43 @@
 # WEEKEND LAB 모바일 MVP
 
-휴대폰 한 대의 브라우저에서 활동을 기록하고 취미를 찾는 버전입니다. 로그인·기기 간 동기화·공개 배포는 포함하지 않습니다.
+휴대폰 크기의 브라우저에서 활동을 기록하고 취미를 찾는 버전입니다. **단일 계정 로그인과 서버 API 인증**을 포함합니다. 회원가입·다중 사용자·기기 간 동기화·공개 배포는 포함하지 않습니다.
 
 ## 실행
 
-기본 서버: `python3 ai_server.py 8000` → http://localhost:8000
-기존 Sophie 연결 주소: `python3 run_sophie.py 8011` → http://localhost:8011/
+기본 서버: `WEEKEND_ENV=development python3 ai_server.py 8000` → http://localhost:8000
+기존 Sophie 연결 주소: `WEEKEND_ENV=development python3 run_sophie.py 8011` → http://localhost:8011/
+
+`WEEKEND_ENV`가 없거나 development/production 이외의 값이면 시작하지 않습니다. 일반 화면은 익명 상태에서 로그인 화면을 보여주며, 로그인 후에만 앱/API를 사용할 수 있습니다. 기존 개발 계정 ID는 `test010`이며 비밀번호는 화면/소스에 저장하지 않습니다.
+
+### 계정 생성·교체 (오프라인)
+
+이미 제공된 개발 계정을 사용한다면 다시 만들 필요가 없습니다. 새 설치 또는 회전 때만 다음을 실행합니다.
+
+```sh
+python3 scripts/setup_auth.py --mode development --username test010
+```
+
+비밀번호는 마스킹된 터미널 프롬프트에서 두 번 입력합니다. 비밀번호 인수·기본 비밀번호는 없습니다. 고유한 12–256 UTF-8 바이트 비밀번호를 사용하세요. 기본 설정 경로는 `~/.local/share/weekend-lab/auth.json`이며 `--file`로 생성 위치, `WEEKEND_AUTH_FILE`로 실행 시 읽을 위치를 바꿀 수 있습니다. 저장소/정적 파일 디렉터리 밖의 전용 0700 폴더를 사용하세요. 파일은 원자적으로 교체되는 소유자 전용 0600 JSON이며 scrypt(n=16384,r=8,p=1,무작위 salt16바이트,digest32바이트) 해시만 저장합니다. 심볼릭 링크/부적절한 권한/지원하지 않는 형식은 시작 시 거부합니다. 비밀번호·해시·설정 원문을 로그나 채팅에 붙이지 마세요. 교체 뒤 서버를 재시작하면 기존 세션이 폐기됩니다.
+
+개발 모드는 해당 포트의 정확한 `localhost`/`127.0.0.1` Host와 HTTP Origin만 허용하며 공개 프록시 뒤에서 사용할 수 없습니다. 로그인·로그아웃·유료 API POST는 Origin이 없거나 다르면 거부합니다. 모든 경로에서 Host를 검사하고, forwarded client/host 헤더를 신뢰하지 않습니다.
+
+세션은 서버 메모리의 단일 해시로 관리합니다. 새 로그인은 이전 세션을 전부 무효화하고, 절대 유효 시간은 8시간이며 재시작/로그아웃으로 만료됩니다. 개발 쿠키는 `weekend_session`(HttpOnly, SameSite=Strict, Path=/)입니다. 토큰은 JS/JSON/localStorage에 제공하지 않습니다. 로그인은 계정 공통 5회/60초(입력 ID와 무관), 실제 소켓 클라이언트 10회/60초, 최대 256개 클라이언트, 동시 scrypt 2개로 제한하고 초과 시 429/Retry-After를 반환합니다. 본문 8192바이트/비밀번호 256 UTF-8 바이트/ID 64자/읽기 10초 제한과 모호한 HTTP framing 거부를 적용합니다.
+
+로그아웃/401/세션 재검증 실패는 보호 화면을 숨기고 로그인으로 돌아갑니다. 다른 탭에도 알리며, 진행 중 AI 요청은 가능한 경우 중단하고 늦게 온 응답은 저장하지 않습니다. 서버에 이미 전달된 모델 요청/사용량을 취소한다고 보장하지는 않습니다. 재로그인으로 AI 요청을 자동 재전송하지 않습니다. 로그인/인증 HTML/API는 no-store입니다. **로그인은 기존 브라우저 기록을 암호화하거나 여러 사용자 사이에서 분리하지 않습니다.** 로그아웃은 기록/찜/카탈로그를 지우지 않습니다. 다른 도메인·HTTPS 주소로 바꾸어도 localStorage는 자동 이관되지 않습니다.
+
+### 향후 운영 환경 (이번 작업에서 배포하지 않음)
+
+채팅에서 공유했던 개발 비밀번호를 운영에 재사용하지 마세요. 별도 경로에 `setup_auth.py --mode production`으로 새로운 운영 계정을 만들고 TLS/전용 역방향 프록시를 구성해야 합니다. 실행 시 다음 설정을 **모두 명시**해야 하며 개발 계정 파일이나 누락된 설정은 거부합니다.
+
+- `WEEKEND_ENV=production`
+- `WEEKEND_AUTH_FILE=<저장소 밖의 운영 0600 파일>`
+- `WEEKEND_PUBLIC_ORIGIN=https://<정확한 운영 도메인>` (경로/끝 슬래시 없이; 해당 authority 하나만 Host allowlist로 사용)
+- `WEEKEND_TLS_MODE=trusted-loopback-proxy`
+- `WEEKEND_PROXY_PEER=127.0.0.1`
+
+프록시는 TLS를 종료하고 앱의 127.0.0.1 포트에만 전달하며, 외부에서 받은 X-Forwarded-Proto를 반드시 덮어써 `https` 하나만 전달해야 합니다. 앱은 실제 프록시 소켓 peer와 헤더를 모두 확인합니다. forwarded host/client 값으로 허용 목록을 만들지 않습니다. 운영 쿠키는 host-only `__Host-weekend_session; Secure; HttpOnly; SameSite=Strict; Path=/`입니다. 공개 인증서/프록시/방화벽 운영 검증은 별도 필요합니다. stdlib 단일 프로세스 서버이며 다중 worker/영속 세션 저장소/인터넷 규모 DDoS 방어를 제공하지 않습니다.
+
+앱과 Sophie를 루프백에 유지하고 Sophie API를 직접 공개하지 마세요. OpenAI upstream은 기본 `https://api.openai.com/v1/responses`만 허용합니다. 다른 HTTPS authority가 필요하면 서버 관리자가 `WEEKEND_OPENAI_AUTHORITY`에 정확히 승인한 authority를 명시해야 합니다. 브라우저는 upstream URL을 고를 수 없습니다. 도구 검사와 추천/미션 모델 호출 모두 redirect를 따라가지 않으며 upstream 본문/키를 오류로 돌려주지 않습니다.
 
 중복 서버를 띄우지 마세요. 기존 기록은 같은 브라우저·호스트명·포트에서만 보입니다. localhost와 127.0.0.1도 서로 다른 저장 공간입니다.
 
@@ -93,12 +125,12 @@ UMD `WeekendMissionCatalogs` / `require('./mission-catalogs.js')`:
 
     TZ=Asia/Seoul node --test tests/core.test.cjs tests/hobby-policy.test.cjs
     python3 -m unittest discover -s tests -p 'test_*.py' -v
-    WEEKEND_URL=http://127.0.0.1:8011 TZ=Asia/Seoul node --test --test-concurrency=1 tests/*.test.cjs
+    TZ=Asia/Seoul node --test --test-concurrency=1 tests/*.test.cjs
 
-브라우저 검증에는 Playwright/Chromium이 필요합니다. 기존 설치가 없다면 `npm install --no-save --package-lock=false playwright`, `npx playwright install chromium`으로 개발 도구만 설치합니다.
+브라우저 검증에는 Playwright/Chromium이 필요합니다. 기존 설치가 없다면 `npm install --no-save --package-lock=false playwright`, `npx playwright install chromium`으로 개발 도구만 설치합니다. Python HTTP 테스트와 Node 브라우저 테스트는 **각자의 임시 0600 설정/별도 루프백 서버/실제 로그인**을 사용합니다. 사용자 8011 서버나 비밀번호를 쓰지 않으며 인증 우회 플래그는 없습니다. `tests/auth_fixture_server.py`와 `tests/auth-fixture.cjs`는 테스트 전용이며 정적 allowlist에 포함되지 않습니다. 임시 설정과 서버는 테스트 종료 때 정리됩니다.
 
-`WEEKEND_URL=http://127.0.0.1:8011 CAPTURE_DIR=<경로> node tests/capture.cjs`는 모바일/데스크톱 폭에서 5화면을 캡처합니다. 테스트는 독립 브라우저 컨텍스트와 합성 기록을 사용하며 실제 사용자 기록을 읽거나 바꾸지 않습니다. 일반 suite의 AI 응답은 명시적 mock이며 실제 AI 성공을 의미하지 않습니다.
+`CAPTURE_DIR=<경로> node tests/capture.cjs`는 인증된 임시 서버/독립 브라우저에서 모바일/데스크톱 폭의 5화면을 캡처합니다. 사용자 8011 주소나 실제 기록을 읽거나 바꾸지 않습니다. 일반 suite의 AI 응답은 명시적 mock이며 실제 AI 성공을 의미하지 않습니다.
 
-`WEEKEND_URL=http://127.0.0.1:8011 node scripts/live-sophie-smoke.cjs`는 별도 동의 후 실행하는 live smoke입니다. 실제 모델 요청 1회를 쓰고 사용자 브라우저와 무관한 합성 기록만 보냅니다.
+기존 `scripts/live-sophie-smoke.cjs`는 익명 요청 방식이므로 새 인증 경계에서 차단됩니다. 이번 작업에서는 실행하지 않습니다. 향후 live smoke는 별도 동의와 별도 테스트 계정/인증 세션을 준비한 뒤에만 수행해야 하며 실제 모델 사용량이 발생할 수 있습니다.
 
 V1 보관본: /home/user/weekend-lab-v1 및 v1.0.0 태그. 이번 작업은 해당 보관본을 변경하지 않습니다.

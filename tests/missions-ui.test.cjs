@@ -1,6 +1,6 @@
 const {test,before,after}=require('node:test');const assert=require('node:assert/strict');const {chromium}=require('playwright');
-let browser;before(async()=>browser=await chromium.launch({headless:true}));after(async()=>browser?.close());const base=process.env.WEEKEND_URL||'http://127.0.0.1:8023';
-async function setup(){const context=await browser.newContext({viewport:{width:390,height:844},timezoneId:'Asia/Seoul'});const page=await context.newPage();page.setDefaultTimeout(3500);let calls=0;await page.route('**/api/recommend',r=>{calls++;return r.abort();});await page.goto(base);await page.waitForFunction(()=>!!window.WeekendApp);return {context,page,calls:()=>calls};}
+let browser;before(async()=>browser=await chromium.launch({headless:true}));after(async()=>browser?.close());const base=require('./auth-fixture.cjs').base;
+async function setup(){const context=await require('./auth-fixture.cjs').context(browser,{viewport:{width:390,height:844},timezoneId:'Asia/Seoul'});const page=await context.newPage();page.setDefaultTimeout(3500);let calls=0;await page.route('**/api/recommend',r=>{calls++;return r.abort();});await page.goto(base);await page.waitForFunction(()=>!!window.WeekendApp);return {context,page,calls:()=>calls};}
 async function open(page,id='easy-apple'){await page.evaluate(id=>WeekendApp.openMission(id),id);}
 async function perform(page,rating='좋았어요'){await page.locator('#mission-record').click();await page.getByLabel(rating,{exact:true}).check();await page.locator('#record-submit').click();}
 async function stored(page){return page.evaluate(()=>JSON.parse(localStorage.getItem('weekend-plans')||'[]'));}
