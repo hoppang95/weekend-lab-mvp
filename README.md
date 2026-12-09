@@ -134,3 +134,9 @@ UMD `WeekendMissionCatalogs` / `require('./mission-catalogs.js')`:
 기존 `scripts/live-sophie-smoke.cjs`는 익명 요청 방식이므로 새 인증 경계에서 차단됩니다. 이번 작업에서는 실행하지 않습니다. 향후 live smoke는 별도 동의와 별도 테스트 계정/인증 세션을 준비한 뒤에만 수행해야 하며 실제 모델 사용량이 발생할 수 있습니다.
 
 V1 보관본: /home/user/weekend-lab-v1 및 v1.0.0 태그. 이번 작업은 해당 보관본을 변경하지 않습니다.
+
+## Vercel 배포 기반
+
+`vercel.json`과 `api/index.py`는 Vercel Functions 기반 배포의 초기 구성입니다. Preview 배포는 비밀값 없이 API를 명시적으로 사용할 수 없다고 응답합니다. Production API는 Vercel 대시보드에서 설정한 환경 변수와 함께만 시작하며, 키·비밀번호·세션 비밀값·DB/Redis 연결 문자열을 `.env` 파일이나 Git에 저장하지 않습니다.
+
+프로덕션 데이터 저장·단일 계정 인증·OpenAI API·기존 브라우저 기록 가져오기는 아직 후속 구현 작업입니다. 배포 순서와 필요한 비밀값 이름은 `docs/superpowers/specs/2026-12-09-vercel-personal-production-design.md`에 정의되어 있습니다.
