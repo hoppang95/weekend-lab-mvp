@@ -7,6 +7,7 @@ function hasPendingLogout(){try{return localStorage.getItem(logoutMarker)==='1';
 function cover(){document.documentElement.classList.add('auth-pending');let el=document.getElementById('auth-pending');if(!el){el=document.createElement('div');el.id='auth-pending';el.setAttribute('role','status');el.textContent='로그인 상태를 확인하고 있어요…';document.body.append(el);}}
 function invalidate(){epoch++;active=false;for(const controller of pending)controller.abort();pending.clear();cover();}
 function leave(){terminal=true;invalidate();try{sessionStorage.setItem('weekend-auth-notice','1');}catch{}location.replace('/');}
+function unavailable(){terminal=true;invalidate();const el=document.getElementById('auth-pending');el.replaceChildren();const panel=document.createElement('div'),message=document.createElement('p');panel.style.cssText='box-sizing:border-box;width:min(100%,390px);padding:24px;line-height:1.6';message.setAttribute('role','status');message.setAttribute('aria-label','배포 준비 중');message.textContent='배포 준비 중이에요. 잠시 뒤 다시 확인해 주세요.';panel.append(message);el.append(panel);}
 function notify(){channel?.postMessage('logout');try{localStorage.setItem('weekend-auth-event',String(Date.now())+Math.random());}catch{}}
 function logoutView(failed=false){
   cover();
@@ -42,6 +43,7 @@ async function validate(){
       const response=await nativeFetch('/api/auth/session',{cache:'no-store'}),data=await response.json();
       if(hasPendingLogout()){lockLogout();return;}
       if(generation!==epoch||terminal)return;
+      if(response.status===503){unavailable();return;}
       if(!response.ok||!data.authenticated){leave();return;}
       active=true;
       document.documentElement.classList.remove('auth-pending');
