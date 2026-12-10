@@ -63,5 +63,31 @@
  function readAICache(storage){try{const raw=storage.getItem(aiCacheKey);if(raw===null)return {cache:null,error:null};const cache=JSON.parse(raw);if(!validAICache(cache))throw Error('invalid AI cache');return {cache,error:null};}catch{return {cache:null,error:'AI 추천 데이터를 읽지 못했어요. 원본 보호를 위해 자동으로 덮어쓰지 않습니다. AI 추천 데이터만 지운 뒤 다시 시도해 주세요.'};}}
  function saveAICache(storage,cache){try{if(readAICache(storage).error||!validAICache(cache))throw Error('invalid AI cache');storage.setItem(aiCacheKey,JSON.stringify(cache));return {ok:true,error:null};}catch{return {ok:false,error:'AI 추천 데이터를 저장하지 못했어요. 기존 기록은 그대로 유지됩니다.'};}}
  function clearAICache(storage){try{storage.removeItem(aiCacheKey);return {ok:true,error:null};}catch{return {ok:false,error:'AI 추천 데이터를 지우지 못했어요. 브라우저 저장 권한을 확인해 주세요.'};}}
- return {moodGroups,moods,ratings,feedbackRatings,localDate,weekStart,shiftWeek,weekDates,validDate,validateRecord,upsertRecord,readRecords,readDemoState,saveRecords,isDemoDate,isDemoRecord,demoRecords,installDemoData,clearDemoData,readPlans,savePlans,addPlan,completePlan,validateOutcome,recommend,localVariants,searchLinks,aiEntries,aiChanges,readAICache,saveAICache,clearAICache};
+ function starterGuide(activityName,introduction,steps,materials,tips){return {activityName,introduction,steps:steps.map(([title,description])=>({title,description})),materials,tips};}
+ function starterTopic(name,hobbyKey,description,reason,variants,guides){return {name,hobbyKey,description,reason,variants,variantHobbyKeys:variants.map(()=>hobbyKey),guides};}
+ function starterResult(){
+  const potteryVariants=['작은 접시 빚기','머그컵 만들기','손으로 작은 화병 빚기'];
+  const bookstoreVariants=['관심 주제 서가 둘러보기','표지로 책 한 권 고르기','책 속 문장 한 줄 기록하기'];
+  const walkVariants=['색을 찾는 산책','골목 사진 산책','공원 소리 산책'];
+  const danceVariants=['좋아하는 음악으로 리듬 연습','짧은 안무 따라 하기','친구와 동작 맞춰 보기'];
+  const plantVariants=['허브 화분 돌보기','씨앗 심고 관찰하기','작은 화분 분갈이하기'];
+  const collageVariants=['잡지 이미지 콜라주','색종이 장면 만들기','사진으로 엽서 콜라주'];
+  const guides=(variants,subject)=>variants.map((activity,index)=>starterGuide(activity,`${subject}을(를) 처음 가볍게 경험해 보세요.`,[['준비하기',`${activity}에 필요한 간단한 도구와 편한 공간을 준비해요.`],['직접 해보기',`처음에는 20분 안팎으로 ${activity}을(를) 해 보고 인상 깊은 점을 남겨요.`]],index===0?['메모장','편한 복장']:['메모장','평소 쓰는 도구'],['완성도보다 처음 느낀 점을 기록해요.','불편하거나 피곤하면 쉬어가요.']));
+  return {a:[
+   starterTopic('도자기','도예','손으로 형태를 빚으며 차분히 몰입해 보는 활동이에요.','손으로 만들고 결과를 남기는 경험과 연결했어요.',potteryVariants,guides(potteryVariants,'흙의 질감')),
+   starterTopic('책방 탐방','독서','관심 있는 주제를 따라 낯선 책과 이야기를 만나는 활동이에요.','새로운 관점을 만나는 기록과 연결했어요.',bookstoreVariants,guides(bookstoreVariants,'책방')),
+   starterTopic('테마 산책','산책','익숙한 동네를 새로운 기준으로 관찰하며 걷는 활동이에요.','가볍게 움직이며 기분을 전환한 경험과 연결했어요.',walkVariants,guides(walkVariants,'동네'))
+  ],b:[
+   starterTopic('리듬 댄스','댄스','음악에 맞춰 몸을 움직이며 에너지를 바꾸는 활동이에요.','조용한 활동과 다른 방식으로 활기를 느껴 볼 수 있어요.',danceVariants,guides(danceVariants,'리듬')),
+   starterTopic('식물 가꾸기','식물','작은 생장을 관찰하며 꾸준히 돌보는 활동이에요.','결과를 서두르지 않고 변화를 지켜보는 새로운 경험이에요.',plantVariants,guides(plantVariants,'식물')),
+   starterTopic('종이 콜라주','콜라주','색과 이미지를 조합해 한 장의 장면을 만드는 활동이에요.','걷기나 읽기와 다른 시각적 표현을 시도해 볼 수 있어요.',collageVariants,guides(collageVariants,'종이'))
+  ]};
+ }
+ function starterRecords(today=localDate()){const end=dateAtNoon(today),activities=[['동네를 천천히 걸으며 겨울빛을 사진으로 남겼다','산책','좋았어요'],['독립서점에서 관심 있던 에세이를 골랐다','독서','정말 좋았어요'],['집에서 드립커피 향을 비교해 봤다','커피','좋았어요'],['창가의 화분을 정리하고 물을 주었다','식물','그저 그랬어요'],['짧은 스트레칭으로 몸을 가볍게 풀었다','스트레칭','좋았어요'],['좋아하는 음악에 맞춰 리듬을 따라 해 봤다','댄스','좋았어요'],['색종이로 작은 콜라주를 만들었다','콜라주','좋았어요']];return activities.map(([n,hobbyKey,rating],i)=>{const day=new Date(end);day.setDate(day.getDate()-(activities.length-1-i));return {d:localDate(day),n,feedbackVersion:2,rating,hobbyKey,evaluatedAt:new Date(day).toISOString(),demo:true};});}
+ function starterPlans(today=localDate(),completedAt=new Date().toISOString()){const result=starterResult(),guide=result.a[0].guides[0];return [
+  {id:'starter-saved-pottery',activityName:guide.activityName,hobbyKey:'도예',recommendedName:'도자기',category:'a',recommendedAt:today,outcome:null,guideVersion:1,guide,demo:true},
+  {id:'starter-mission-easy-apple',activityName:'사과 하나 그리기',hobbyKey:'드로잉',recommendedName:'드로잉',category:'a',recommendedAt:today,favorite:true,hiddenFromSaved:false,mission:{version:1,catalogVersion:1,hobbyKey:'드로잉',missionId:'easy-apple',difficulty:'easy'},missionCompletedAt:completedAt,outcome:{date:today,feedbackVersion:2,rating:'좋았어요',hobbyKey:'드로잉',evaluatedAt:completedAt}}
+ ];}
+ function installStarterData(storage,today=localDate(),completedAt=new Date().toISOString()){try{const current=unpackRecords(storage.getItem('records')),rawPlans=storage.getItem('weekend-plans'),rawCache=storage.getItem(aiCacheKey);let existingPlans=[];if(rawPlans!==null){const parsed=JSON.parse(rawPlans);if(!validPlans(parsed))throw Error();existingPlans=parsed;}if(current.demoState!==null||current.records.length||existingPlans.length||rawCache!==null)return {ok:true,installed:false,error:null};const records=starterRecords(today),plans=starterPlans(today,completedAt);if(!validStoredRecords(records)||!validPlans(plans))throw Error();storage.setItem('records',packRecords(records,'installed'));storage.setItem('weekend-plans',JSON.stringify(plans));return {ok:true,installed:true,error:null};}catch{return {ok:false,installed:false,error:'예시 데이터를 설치하지 못했습니다. 기존 기록은 유지했어요.'};}}
+ return {moodGroups,moods,ratings,feedbackRatings,localDate,weekStart,shiftWeek,weekDates,validDate,validateRecord,upsertRecord,readRecords,readDemoState,saveRecords,isDemoDate,isDemoRecord,demoRecords,installDemoData,clearDemoData,starterRecords,starterPlans,starterResult,installStarterData,readPlans,savePlans,addPlan,completePlan,validateOutcome,recommend,localVariants,searchLinks,aiEntries,aiChanges,readAICache,saveAICache,clearAICache};
 });
