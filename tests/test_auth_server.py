@@ -44,6 +44,9 @@ class AuthHTTPTests(unittest.TestCase):
     def test_anonymous_boundary_no_upstream(self):
         with patch.object(ai_server, 'request_provider') as provider, patch.object(ai_server.missions, 'request_provider') as mission:
             self.assertIn('current-password', self.request('/')[2])
+            status, _, login_body = self.request('/login.html')
+            self.assertEqual(status, 200)
+            self.assertIn('current-password', login_body)
             for path in ['/api/provider', '/api/recommend', '/api/missions']:
                 self.assertEqual(self.request(path, {} if path != '/api/provider' else None)[0], 401)
             provider.assert_not_called(); mission.assert_not_called()
