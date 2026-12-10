@@ -67,7 +67,7 @@ for(const mode of ['http500','network'])for(const width of [320,390])test(`faile
     assert.equal((await (await context.request.get(f.base+'/api/auth/session')).json()).authenticated,false);
     assert.deepEqual(await page.evaluate(()=>({records:localStorage.getItem('records'),catalogs:localStorage.getItem('weekend-mission-catalogs')})),snapshot);
     assert.equal(aiCalls,0);
-    await page.getByLabel('비밀번호').fill(f.password);await page.getByRole('button',{name:'로그인',exact:true}).click();
+    await page.getByLabel('아이디').fill('test010');await page.getByLabel('비밀번호').fill(f.password);await page.getByRole('button',{name:'로그인',exact:true}).click();
     await page.getByRole('button',{name:'로그아웃',exact:true}).waitFor();
     assert.equal(aiCalls,0);
   }finally{await context.close();}
