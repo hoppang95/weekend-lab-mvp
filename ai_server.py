@@ -1,6 +1,6 @@
 """Loopback-only static server and opt-in AI recommendation proxy."""
 import json
-import auth_server
+
 import ai_missions as missions
 import mimetypes
 import os
@@ -42,7 +42,7 @@ def topic_blocked(topic, excluded):
 
 
 MAX_BODY = 1_000_000
-STATIC = {'/login.html': 'login.html', '/hobby-summary-taxonomy.js': 'hobby-summary-taxonomy.js', '/login.js': 'login.js', '/login.css': 'login.css', '/auth-ui.js': 'auth-ui.js', '/mission-catalogs.js': 'mission-catalogs.js', '/mission-generation.js': 'mission-generation.js', '/mobile-ui.css': 'mobile-ui.css', '/mission-engine.js': 'mission-engine.js', '/missions.css': 'missions.css', '/home-ui.js': 'home-ui.js', '/home.css': 'home.css', '/achievements-ui.js': 'achievements-ui.js', '/achievements.css': 'achievements.css', '/guide.css': 'guide.css', '/hobby-summary.js': 'hobby-summary.js', '/summary-ui.js': 'summary-ui.js', '/summary.css': 'summary.css', '/hobby-policy.js': 'hobby-policy.js', '/hobby-aliases.json': 'hobby-aliases.json', '/': 'index.html', '/index.html': 'index.html', '/core.js': 'core.js', '/app.js': 'app.js', '/styles.css': 'styles.css'}
+STATIC = {'/hobby-summary-taxonomy.js': 'hobby-summary-taxonomy.js', '/mission-catalogs.js': 'mission-catalogs.js', '/mission-generation.js': 'mission-generation.js', '/mobile-ui.css': 'mobile-ui.css', '/mission-engine.js': 'mission-engine.js', '/missions.css': 'missions.css', '/home-ui.js': 'home-ui.js', '/home.css': 'home.css', '/achievements-ui.js': 'achievements-ui.js', '/achievements.css': 'achievements.css', '/guide.css': 'guide.css', '/hobby-summary.js': 'hobby-summary.js', '/summary-ui.js': 'summary-ui.js', '/summary.css': 'summary.css', '/hobby-policy.js': 'hobby-policy.js', '/hobby-aliases.json': 'hobby-aliases.json', '/': 'index.html', '/index.html': 'index.html', '/core.js': 'core.js', '/app.js': 'app.js', '/styles.css': 'styles.css'}
 
 
 def text(value, limit):
@@ -273,7 +273,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def parse_request(self):
         if not super().parse_request(): return False
-        if not self.server.auth.host_valid(self):
+        if not self._host_valid():
             self._json(403, {'error': 'forbidden'}); return False
         lengths = self.headers.get_all('Content-Length', [])
         if self.headers.get_all('Transfer-Encoding') or len(lengths) > 1 or (lengths and not re.fullmatch(r'[0-9]+', lengths[0])):
@@ -296,17 +296,17 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(raw)
 
+    def _host_valid(self):
+        host = self.headers.get('Host', '').lower()
+        hostname = host.rsplit(':', 1)[0].strip('[]')
+        return hostname in {'127.0.0.1', 'localhost'}
+
     def _same_origin(self):
-        return self.server.auth.same_origin(self)
+        origin = self.headers.get('Origin', '')
+        return origin == f'http://{self.headers.get("Host", "")}'
 
     def do_GET(self):
         path = urlsplit(self.path).path
-        signed_in = self.server.auth.authenticated(self)
-        if path == '/api/auth/session':
-            self._json(200, {'authenticated': True, 'username': self.server.auth.config['username']} if signed_in else {'authenticated': False})
-            return
-        if path.startswith('/api/') and not signed_in:
-            self._json(401, {'error': 'authentication_required'}); return
         if urlsplit(self.path).path == '/api/provider':
             self._json(200, {'provider': self.server.provider})
             return
@@ -314,7 +314,6 @@ class Handler(BaseHTTPRequestHandler):
         if not target:
             self._json(404, {'error': 'not_found'})
             return
-        if target == 'index.html' and not signed_in: target = 'login.html'
         raw = (self.server.root / target).read_bytes()
         self.send_response(200)
         self.send_header('Cache-Control', 'no-store')
@@ -326,30 +325,10 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         path = urlsplit(self.path).path
-        if path not in {'/api/auth/login', '/api/auth/logout', '/api/recommend', '/api/missions'}:
+        if path not in {'/api/recommend', '/api/missions'}:
             self._json(404, {'error': 'not_found'}); return
         if not self._same_origin():
             self._json(403, {'error': 'forbidden'}); return
-        if path not in {'/api/auth/login', '/api/auth/logout'} and not self.server.auth.authenticated(self):
-            self._json(401, {'error': 'authentication_required'}); return
-        if path == '/api/auth/logout':
-            self.server.auth.logout(self)
-            self._json(200, {'authenticated': False}, self.server.auth.cookie()); return
-        if path == '/api/auth/login':
-            if self.headers.get('Content-Type', '').split(';')[0].strip().lower() != 'application/json':
-                self._json(415, {'error': 'json_required'}); return
-            size = int(self.headers.get('Content-Length', '0'))
-            if not 0 < size <= 8192:
-                self._json(413, {'error': 'request_too_large'}); return
-            try:
-                raw = self.rfile.read(size)
-                if len(raw) != size: raise ValueError()
-                data = json.loads(raw)
-            except (ValueError, UnicodeError, TimeoutError, OSError):
-                self._json(400, {'error': 'invalid_request'}); return
-            status, token = self.server.auth.login(data, self.client_address[0])
-            self._json(status, {'authenticated': True} if status == 200 else {'error': 'login_failed' if status == 401 else 'try_later' if status == 429 else 'invalid_request'}, self.server.auth.cookie(token) if token else None)
-            return
         mission_request = urlsplit(self.path).path == '/api/missions'
         if urlsplit(self.path).path not in {'/api/recommend', '/api/missions'}:
             self._json(404, {'error': 'not_found'})
@@ -389,9 +368,6 @@ class Handler(BaseHTTPRequestHandler):
             else:
                 self._json(502, {'error': 'provider_unavailable'})
             return
-        if not self.server.auth.authenticated(self):
-            self._json(401, {'error': 'authentication_required'})
-            return
         self._json(200, result)
 
 
@@ -415,9 +391,7 @@ def create_server(port=8000, root=ROOT, api_key=None, api_url=None, provider=Non
         authority = os.environ.get('WEEKEND_OPENAI_AUTHORITY', 'api.openai.com')
         if (parts.scheme != 'https' or parts.netloc != authority or parts.username or parts.password or parts.query or parts.fragment or parts.path != '/v1/responses'):
             raise ValueError('OpenAI requires HTTPS approved authority /v1/responses')
-    auth = auth_server.Auth()
     server = ThreadingHTTPServer(('127.0.0.1', port), Handler)
-    server.auth = auth
     server.root = Path(root)
     server.provider = provider
     env_prefix = 'SOPHIE' if provider == 'sophie' else 'OPENAI'

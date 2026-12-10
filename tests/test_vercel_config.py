@@ -23,9 +23,7 @@ class VercelConfigurationTests(unittest.TestCase):
             'WEEKEND_PUBLIC_ORIGIN': 'https://weekend.example.com',
             'OPENAI_API_KEY': 'test-key',
             'OPENAI_MODEL': 'gpt-4o-mini',
-            'WEEKEND_OWNER_USERNAME': 'owner',
-            'WEEKEND_OWNER_PASSWORD_SCRYPT': 'scrypt$n=16384,r=8,p=1$salt$digest',
-            'WEEKEND_SESSION_SECRET': 'x' * 32,
+
             'DATABASE_URL': 'postgresql://example',
             'UPSTASH_REDIS_REST_URL': 'https://example.upstash.io',
             'UPSTASH_REDIS_REST_TOKEN': 'test-token',
@@ -51,9 +49,14 @@ class VercelConfigurationTests(unittest.TestCase):
         with patch.dict(os.environ, self.production_env(WEEKEND_PUBLIC_ORIGIN='https://weekend.example.com/path'), clear=True):
             with self.assertRaises(ConfigError):
                 production()
-        with patch.dict(os.environ, self.production_env(WEEKEND_SESSION_SECRET='too-short'), clear=True):
-            with self.assertRaises(ConfigError):
-                production()
+
+
+    def test_login_routes_are_not_registered(self):
+        with patch.dict(os.environ, self.production_env(), clear=True):
+            with TestClient(app) as client:
+                response = client.post('/api/auth/login', json={'username': 'unused', 'password': 'unused'})
+        self.assertEqual(response.status_code, 501)
+        self.assertEqual(response.json(), {'error': 'not_implemented'})
 
     def test_api_response_has_no_store_and_nosniff_headers(self):
         self.assertIsNotNone(json_response)

@@ -15,9 +15,6 @@ class ConfigError(ValueError):
 class ProductionConfig:
     public_origin: str
     openai_model: str
-    owner_username: str
-    owner_password_scrypt: str
-    session_secret: str
     database_url: str
     redis_url: str
     redis_token: str
@@ -56,19 +53,9 @@ def production() -> ProductionConfig:
     model = _required('OPENAI_MODEL')
     if not re.fullmatch(r'[A-Za-z0-9._-]{1,128}', model):
         raise ConfigError('OPENAI_MODEL has an invalid format')
-    username = _required('WEEKEND_OWNER_USERNAME')
-    if not 1 <= len(username) <= 64:
-        raise ConfigError('WEEKEND_OWNER_USERNAME has an invalid length')
-    password_scrypt = _required('WEEKEND_OWNER_PASSWORD_SCRYPT')
-    secret = _required('WEEKEND_SESSION_SECRET')
-    if len(secret.encode('utf-8')) < 32:
-        raise ConfigError('WEEKEND_SESSION_SECRET must be at least 32 bytes')
     return ProductionConfig(
         public_origin=origin,
         openai_model=model,
-        owner_username=username,
-        owner_password_scrypt=password_scrypt,
-        session_secret=secret,
         database_url=_required('DATABASE_URL'),
         redis_url=_required('UPSTASH_REDIS_REST_URL'),
         redis_token=_required('UPSTASH_REDIS_REST_TOKEN'),

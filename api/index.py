@@ -3,14 +3,14 @@ from fastapi import FastAPI, Request
 
 from api.lib.config import ConfigError, preview_environment, production
 from api.lib.http import json_response
-from api.routes.auth import router as auth_router
 from api.routes.import_state import router as import_router
 from api.routes.state import router as state_router
 
+
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
-app.include_router(auth_router)
 app.include_router(state_router)
 app.include_router(import_router)
+
 
 
 @app.exception_handler(ConfigError)

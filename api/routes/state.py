@@ -1,4 +1,4 @@
-"""Authenticated revision-safe state document routes."""
+"""Revision-safe state document routes for a protected personal deployment."""
 from __future__ import annotations
 
 import re
@@ -6,11 +6,10 @@ import re
 import psycopg
 from fastapi import APIRouter, Depends, Request
 
-from api.lib.auth import AuthService
 from api.lib.config import production
 from api.lib.http import json_response
 from api.lib.state_repo import InvalidDocument, PostgresStateRepository, StaleRevision
-from api.routes.auth import get_auth_service
+
 
 router = APIRouter()
 MAX_BODY_BYTES = 1_050_000
@@ -24,13 +23,14 @@ def get_state_repository():
         connection.close()
 
 
-def owner_request(request: Request, service: AuthService):
-    if request.headers.get('origin') != service.config.public_origin:
-        return None, json_response(403, {'error': 'forbidden'})
-    owner = service.current(request.cookies.get('__Host-weekend_session'))
-    if owner is None:
-        return None, json_response(401, {'error': 'authentication_required'})
-    return owner, None
+def get_public_origin() -> str:
+    return production().public_origin
+
+
+def same_origin(request: Request, public_origin: str):
+    if request.headers.get('origin') != public_origin:
+        return json_response(403, {'error': 'forbidden'})
+    return None
 
 
 def json_content_type(request: Request) -> bool:
@@ -47,8 +47,8 @@ def document_body(document) -> dict:
 
 
 @router.get('/api/state/{document}')
-async def get_document(document: str, request: Request, service: AuthService = Depends(get_auth_service), repository=Depends(get_state_repository)):
-    _, error = owner_request(request, service)
+async def get_document(document: str, request: Request, public_origin: str = Depends(get_public_origin), repository=Depends(get_state_repository)):
+    error = same_origin(request, public_origin)
     if error: return error
     try:
         return json_response(200, document_body(repository.read(document)))
@@ -57,8 +57,8 @@ async def get_document(document: str, request: Request, service: AuthService = D
 
 
 @router.put('/api/state/{document}')
-async def put_document(document: str, request: Request, service: AuthService = Depends(get_auth_service), repository=Depends(get_state_repository)):
-    _, error = owner_request(request, service)
+async def put_document(document: str, request: Request, public_origin: str = Depends(get_public_origin), repository=Depends(get_state_repository)):
+    error = same_origin(request, public_origin)
     if error: return error
     if not json_content_type(request) or not body_within_limit(request):
         return json_response(400, {'error': 'invalid_request'})

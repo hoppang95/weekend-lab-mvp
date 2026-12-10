@@ -1,26 +1,13 @@
 """Route contracts for revision-safe production state and one-time import."""
-import hashlib
 import unittest
 
 from fastapi.testclient import TestClient
 
 from api.index import app
-from api.lib.auth import AuthService
 from api.lib.config import ProductionConfig
 from api.lib.state_repo import StateRepository
-from api.routes.auth import get_auth_service
-from api.routes.state import get_state_repository
+from api.routes.state import get_public_origin, get_state_repository
 
-
-class FakeRedis:
-    def __init__(self): self.values = {}
-    def get(self, key): return self.values.get(key)
-    def set(self, key, value, ex=None): self.values[key] = value
-    def delete(self, key): self.values.pop(key, None)
-    def increment(self, key, ex):
-        value = int(self.values.get(key, 0)) + 1
-        self.values[key] = str(value)
-        return value
 
 
 class MemoryStore:
@@ -34,32 +21,25 @@ class MemoryStore:
 
 
 def config():
-    salt = bytes(range(16)); password = 'synthetic-owner-password'
-    digest = hashlib.scrypt(password.encode(), salt=salt, n=16384, r=8, p=1, dklen=32)
-    return ProductionConfig('https://weekend.example.com', 'gpt-4o-mini', 'owner',
-        f'scrypt$n=16384,r=8,p=1${salt.hex()}${digest.hex()}', 'x' * 32,
+    return ProductionConfig('https://weekend.example.com', 'gpt-4o-mini',
         'postgresql://example', 'https://redis.example', 'token', 4, 50000)
 
 
 class StateApiTests(unittest.TestCase):
     def setUp(self):
-        self.config = config(); self.auth = AuthService(self.config, FakeRedis())
+        self.config = config()
         self.repo = StateRepository(MemoryStore())
-        login = self.auth.login({'username': 'owner', 'password': 'synthetic-owner-password'}, None, self.config.public_origin)
         self.client = TestClient(app)
-        self.client.cookies.set('__Host-weekend_session', login.session_id)
-        app.dependency_overrides[get_auth_service] = lambda: self.auth
+        app.dependency_overrides[get_public_origin] = lambda: self.config.public_origin
         app.dependency_overrides[get_state_repository] = lambda: self.repo
         self.headers = {'Origin': self.config.public_origin}
 
     def tearDown(self):
         app.dependency_overrides.clear(); self.client.close()
 
-    def test_state_route_requires_authenticated_same_origin_owner(self):
-        self.client.cookies.clear()
+    def test_state_route_requires_same_origin_without_login(self):
         response = self.client.get('/api/state/records', headers=self.headers)
-        self.assertEqual(response.status_code, 401)
-        self.client.cookies.set('__Host-weekend_session', 'unknown')
+        self.assertEqual(response.status_code, 200)
         response = self.client.get('/api/state/records', headers={'Origin': 'https://evil.example'})
         self.assertEqual(response.status_code, 403)
 

@@ -5,18 +5,17 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Request
 
-from api.lib.auth import AuthService
+
 from api.lib.http import json_response
 from api.lib.state_repo import InvalidDocument
-from api.routes.auth import get_auth_service
-from api.routes.state import body_within_limit, document_body, get_state_repository, json_content_type, owner_request
+from api.routes.state import body_within_limit, document_body, get_public_origin, get_state_repository, json_content_type, same_origin
 
 router = APIRouter()
 
 
 @router.post('/api/import')
-async def import_state(request: Request, service: AuthService = Depends(get_auth_service), repository=Depends(get_state_repository)):
-    _, error = owner_request(request, service)
+async def import_state(request: Request, public_origin: str = Depends(get_public_origin), repository=Depends(get_state_repository)):
+    error = same_origin(request, public_origin)
     if error: return error
     if not json_content_type(request) or not body_within_limit(request):
         return json_response(400, {'error': 'invalid_request'})
