@@ -14,8 +14,8 @@ class ConfigError(ValueError):
 @dataclass(frozen=True)
 class ProductionConfig:
     public_origin: str
-    openai_api_key: str
-    openai_model: str
+    provider_api_key: str
+    provider_model: str
     database_url: str
     redis_url: str
     redis_token: str
@@ -24,10 +24,10 @@ class ProductionConfig:
 
 
 @dataclass(frozen=True)
-class OpenAIConfig:
+class OpenRouterConfig:
     public_origin: str
-    openai_api_key: str
-    openai_model: str
+    provider_api_key: str
+    provider_model: str
 
 
 def preview_environment() -> bool:
@@ -56,20 +56,20 @@ def _https_origin(value: str) -> str:
     return value
 
 
-def openai() -> OpenAIConfig:
+def openrouter() -> OpenRouterConfig:
     origin = _https_origin(_required('WEEKEND_PUBLIC_ORIGIN'))
-    model = _required('OPENAI_MODEL')
-    if not re.fullmatch(r'[A-Za-z0-9._-]{1,128}', model):
-        raise ConfigError('OPENAI_MODEL has an invalid format')
-    return OpenAIConfig(origin, _required('OPENAI_API_KEY'), model)
+    model = _required('OPENROUTER_MODEL')
+    if not re.fullmatch(r'[A-Za-z0-9._:/-]{1,160}', model):
+        raise ConfigError('OPENROUTER_MODEL has an invalid format')
+    return OpenRouterConfig(origin, _required('OPENROUTER_API_KEY'), model)
 
 
 def production() -> ProductionConfig:
-    ai = openai()
+    ai = openrouter()
     return ProductionConfig(
         public_origin=ai.public_origin,
-        openai_api_key=ai.openai_api_key,
-        openai_model=ai.openai_model,
+        provider_api_key=ai.provider_api_key,
+        provider_model=ai.provider_model,
         database_url=_required('DATABASE_URL'),
         redis_url=_required('UPSTASH_REDIS_REST_URL'),
         redis_token=_required('UPSTASH_REDIS_REST_TOKEN'),

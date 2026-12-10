@@ -21,8 +21,8 @@ class VercelConfigurationTests(unittest.TestCase):
         values = {
             'VERCEL_ENV': 'production',
             'WEEKEND_PUBLIC_ORIGIN': 'https://weekend.example.com',
-            'OPENAI_API_KEY': 'test-key',
-            'OPENAI_MODEL': 'gpt-4o-mini',
+            'OPENROUTER_API_KEY': 'test-key',
+            'OPENROUTER_MODEL': 'openrouter/free',
 
             'DATABASE_URL': 'postgresql://example',
             'UPSTASH_REDIS_REST_URL': 'https://example.upstash.io',

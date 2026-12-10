@@ -1,4 +1,4 @@
-"""Server-only OpenAI Responses client for the Vercel API."""
+"""Server-only OpenAI-compatible Responses client for the Vercel API."""
 from __future__ import annotations
 
 from types import SimpleNamespace
@@ -16,10 +16,10 @@ class ProviderUnavailable(RuntimeError):
 
 
 class OpenAIClient:
-    def __init__(self, *, api_key: str, model: str):
+    def __init__(self, *, api_key: str, model: str, base_url: str = 'https://api.openai.com/v1/responses'):
         self._server = SimpleNamespace(
             provider='openai', api_key=api_key, model=model,
-            api_url='https://api.openai.com/v1/responses',
+            api_url=base_url,
         )
 
     def recommend(self, data: dict) -> dict:

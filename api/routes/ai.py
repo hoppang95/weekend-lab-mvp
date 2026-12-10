@@ -5,7 +5,7 @@ import ai_missions
 import ai_server
 from fastapi import APIRouter, Depends, Request
 
-from api.lib.config import openai
+from api.lib.config import openrouter
 from api.lib.http import json_response
 from api.lib.openai_client import OpenAIClient, ProviderTimeout, ProviderUnavailable
 from api.routes.state import body_within_limit, json_content_type, same_origin
@@ -14,12 +14,12 @@ router = APIRouter()
 
 
 def get_openai_client() -> OpenAIClient:
-    config = openai()
-    return OpenAIClient(api_key=config.openai_api_key, model=config.openai_model)
+    config = openrouter()
+    return OpenAIClient(api_key=config.provider_api_key, model=config.provider_model, base_url='https://openrouter.ai/api/v1/responses')
 
 
 def get_ai_public_origin() -> str:
-    return openai().public_origin
+    return openrouter().public_origin
 
 
 async def request_body(request: Request):
@@ -39,7 +39,7 @@ def provider_error(error: Exception):
 
 @router.get('/api/provider')
 async def provider(_: OpenAIClient = Depends(get_openai_client)):
-    return json_response(200, {'provider': 'openai'})
+    return json_response(200, {'provider': 'openrouter'})
 
 
 @router.post('/api/recommend')
