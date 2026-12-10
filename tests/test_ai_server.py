@@ -9,7 +9,7 @@ from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 import ai_server
-import auth_http_fixture
+import public_http_fixture
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -83,7 +83,7 @@ class FakeUpstream(BaseHTTPRequestHandler):
 
 class ServerTests(unittest.TestCase):
     def setUp(self):
-        auth_http_fixture.configure(self)
+        public_http_fixture.configure(self)
         FakeUpstream.requests = []
         FakeUpstream.output = None
         FakeUpstream.status = 200
@@ -100,7 +100,7 @@ class ServerTests(unittest.TestCase):
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
         self.thread.start()
         self.origin = f'http://127.0.0.1:{self.server.server_port}'
-        self.cookie = auth_http_fixture.login(self.server)
+        self.cookie = public_http_fixture.login(self.server)
 
     def tearDown(self):
         for server, thread in [(self.server, self.thread), (self.upstream, self.upstream_thread)]:

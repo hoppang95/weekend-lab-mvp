@@ -21,7 +21,7 @@ class MemoryStore:
 
 
 def config():
-    return ProductionConfig('https://weekend.example.com', 'gpt-4o-mini',
+    return ProductionConfig('https://weekend.example.com', 'test-key', 'gpt-4o-mini',
         'postgresql://example', 'https://redis.example', 'token', 4, 50000)
 
 

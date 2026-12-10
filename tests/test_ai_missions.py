@@ -4,7 +4,7 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
 import ai_server
-import auth_http_fixture
+import public_http_fixture
 
 
 def fixture():
@@ -52,12 +52,12 @@ class SafetyContractTests(unittest.TestCase):
 
 class MissionEndpointTests(unittest.TestCase):
     def setUp(self):
-        auth_http_fixture.configure(self)
+        public_http_fixture.configure(self)
         import threading
         self.server = ai_server.create_server(port=0, api_key='test-only')
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
         self.thread.start()
-        self.cookie = auth_http_fixture.login(self.server)
+        self.cookie = public_http_fixture.login(self.server)
 
     def tearDown(self):
         self.server.shutdown()
