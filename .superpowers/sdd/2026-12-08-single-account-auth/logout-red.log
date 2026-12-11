@@ -1,0 +1,203 @@
+✖ auth fixture waits past empty ready handoff (787.832884ms)
+✖ auth fixture waits past partial ready handoff (671.082513ms)
+✖ validation started AFTER logout (focus) cannot reactivate UI or AI (2034.154474ms)
+✖ validation started AFTER logout (pageshow) cannot reactivate UI or AI (1023.043478ms)
+✖ validation started AFTER logout (validate) cannot reactivate UI or AI (1318.218837ms)
+✖ failed logout http500 at 320 stays locked across tabs/reload/back and explicitly retries (6958.610895ms)
+✖ failed logout http500 at 390 stays locked across tabs/reload/back and explicitly retries (6673.962301ms)
+✖ failed logout network at 320 stays locked across tabs/reload/back and explicitly retries (8654.520842ms)
+✖ failed logout network at 390 stays locked across tabs/reload/back and explicitly retries (8445.669363ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 0
+ℹ fail 9
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 37356.162561
+
+✖ failing tests:
+
+test at tests/auth-fixture-readiness.test.cjs:3:44
+✖ auth fixture waits past empty ready handoff (787.832884ms)
+  AssertionError [ERR_ASSERTION]: node:internal/url:895
+        href = bindingUrl.parse(input, base, true);
+                          ^
+  
+  TypeError: Invalid URL
+      at new URL (node:internal/url:895:25)
+      at [eval]:8:15
+      at runScriptInThisContext (node:internal/vm:219:10)
+      at node:internal/process/execution:451:12
+      at [eval]-wrapper:6:24
+      at runScriptInContext (node:internal/process/execution:449:60)
+      at evalFunction (node:internal/process/execution:283:30)
+      at evalTypeScript (node:internal/process/execution:295:3)
+      at node:internal/main/eval_string:71:3 {
+    code: 'ERR_INVALID_URL',
+    input: ''
+  }
+  
+  Node.js v24.21.0
+  
+  
+  1 !== 0
+  
+      at TestContext.<anonymous> (/home/user/weekend-lab-mvp/.worktrees/feat-week-navigation-demo-data/tests/auth-fixture-readiness.test.cjs:17:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests/auth-fixture-readiness.test.cjs:3:44
+✖ auth fixture waits past partial ready handoff (671.082513ms)
+  AssertionError [ERR_ASSERTION]: node:assert:152
+    throw new AssertionError(obj);
+    ^
+  
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + '127.0.0.0'
+  - '127.0.0.1'
+             ^
+  
+      at [eval]:9:35
+      at runScriptInThisContext (node:internal/vm:219:10)
+      at node:internal/process/execution:451:12
+      at [eval]-wrapper:6:24
+      at runScriptInContext (node:internal/process/execution:449:60)
+      at evalFunction (node:internal/process/execution:283:30)
+      at evalTypeScript (node:internal/process/execution:295:3)
+      at node:internal/main/eval_string:71:3 {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '127.0.0.0',
+    expected: '127.0.0.1',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+  
+  Node.js v24.21.0
+  
+  
+  1 !== 0
+  
+      at TestContext.<anonymous> (/home/user/weekend-lab-mvp/.worktrees/feat-week-navigation-demo-data/tests/auth-fixture-readiness.test.cjs:17:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests/auth-logout.test.cjs:16:52
+✖ validation started AFTER logout (focus) cannot reactivate UI or AI (2034.154474ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  false !== true
+  
+      at TestContext.<anonymous> (/home/user/weekend-lab-mvp/.worktrees/feat-week-navigation-demo-data/tests/auth-logout.test.cjs:28:12)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests/auth-logout.test.cjs:16:52
+✖ validation started AFTER logout (pageshow) cannot reactivate UI or AI (1023.043478ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  false !== true
+  
+      at TestContext.<anonymous> (/home/user/weekend-lab-mvp/.worktrees/feat-week-navigation-demo-data/tests/auth-logout.test.cjs:28:12)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests/auth-logout.test.cjs:16:52
+✖ validation started AFTER logout (validate) cannot reactivate UI or AI (1318.218837ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  false !== true
+  
+      at TestContext.<anonymous> (/home/user/weekend-lab-mvp/.worktrees/feat-week-navigation-demo-data/tests/auth-logout.test.cjs:28:12)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests/auth-logout.test.cjs:34:70
+✖ failed logout http500 at 320 stays locked across tabs/reload/back and explicitly retries (6958.610895ms)
+  locator.waitFor: Timeout 5000ms exceeded.
+  Call log:
+  [2m  - waiting for getByRole('alert').filter({ hasText: '로그아웃하지 못했어요' }) to be visible[22m
+  [2m    - waiting for navigation to finish...[22m
+  [2m    - navigated to "http://127.0.0.1:41097/"[22m
+  
+      at TestContext.<anonymous> (/home/user/weekend-lab-mvp/.worktrees/feat-week-navigation-demo-data/tests/auth-logout.test.cjs:47:67) {
+    name: 'TimeoutError',
+    log: [ "  - waiting for getByRole('alert').filter({ hasText: '로그아웃하지 못했어요' }) to be visible", '    - waiting for navigation to finish...', '    - navigated to "http://127.0.0.1:41097/"' ]
+  }
+
+test at tests/auth-logout.test.cjs:34:70
+✖ failed logout http500 at 390 stays locked across tabs/reload/back and explicitly retries (6673.962301ms)
+  locator.waitFor: Timeout 5000ms exceeded.
+  Call log:
+  [2m  - waiting for getByRole('alert').filter({ hasText: '로그아웃하지 못했어요' }) to be visible[22m
+  
+      at TestContext.<anonymous> (/home/user/weekend-lab-mvp/.worktrees/feat-week-navigation-demo-data/tests/auth-logout.test.cjs:47:67) {
+    name: 'TimeoutError',
+    log: [ "  - waiting for getByRole('alert').filter({ hasText: '로그아웃하지 못했어요' }) to be visible" ]
+  }
+
+test at tests/auth-logout.test.cjs:34:70
+✖ failed logout network at 320 stays locked across tabs/reload/back and explicitly retries (8654.520842ms)
+  locator.waitFor: Timeout 5000ms exceeded.
+  Call log:
+  [2m  - waiting for getByRole('alert').filter({ hasText: '로그아웃하지 못했어요' }) to be visible[22m
+  
+      at TestContext.<anonymous> (/home/user/weekend-lab-mvp/.worktrees/feat-week-navigation-demo-data/tests/auth-logout.test.cjs:47:67) {
+    name: 'TimeoutError',
+    log: [ "  - waiting for getByRole('alert').filter({ hasText: '로그아웃하지 못했어요' }) to be visible" ]
+  }
+
+test at tests/auth-logout.test.cjs:34:70
+✖ failed logout network at 390 stays locked across tabs/reload/back and explicitly retries (8445.669363ms)
+  locator.waitFor: Timeout 5000ms exceeded.
+  Call log:
+  [2m  - waiting for getByRole('alert').filter({ hasText: '로그아웃하지 못했어요' }) to be visible[22m
+  
+      at TestContext.<anonymous> (/home/user/weekend-lab-mvp/.worktrees/feat-week-navigation-demo-data/tests/auth-logout.test.cjs:47:67) {
+    name: 'TimeoutError',
+    log: [ "  - waiting for getByRole('alert').filter({ hasText: '로그아웃하지 못했어요' }) to be visible" ]
+  }

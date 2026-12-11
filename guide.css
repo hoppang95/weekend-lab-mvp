@@ -1,0 +1,17 @@
+/* First-experience guide: separate from weekly and summary screens. */
+.guide-body { max-width: 760px; margin: 0 auto; }
+.guide-body h2 { font-size: 1.15rem; margin: 0 0 14px; }
+.guide-introduction { border-left: 3px solid #ad6751; padding: 6px 0 6px 20px; margin-bottom: 30px; }
+.guide-introduction p, .guide-section p { line-height: 1.85; margin: 0; }
+.guide-section { padding: 24px 0; border-top: 1px solid #dcd4c7; }
+.guide-section ul { margin: 0; padding-left: 22px; line-height: 1.9; }
+.guide-steps { list-style: none; counter-reset: guide-step; padding: 0; margin: 0; }
+.guide-steps li { counter-increment: guide-step; position: relative; padding: 0 0 24px 44px; }
+.guide-steps li:last-child { padding-bottom: 0; }
+.guide-steps li::before { content: counter(guide-step, decimal-leading-zero); position: absolute; left: 0; top: 1px; color: #98614b; font-size: .8rem; font-weight: 700; }
+.guide-steps h3 { font-size: 1rem; margin: 0 0 8px; }
+.guide-body, #chosen-title { overflow-wrap: anywhere; min-width: 0; }
+#guide-save { width: 100%; margin-top: 8px; }
+#guide-save:disabled { opacity: .7; cursor: default; }
+.plan-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 420px) { .guide-steps li { padding-left: 34px; } .plan-actions { flex-direction: column; align-items: stretch; } }

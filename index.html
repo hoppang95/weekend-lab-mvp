@@ -1,48 +1,61 @@
 <!doctype html>
 <html lang="ko">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>WEEKEND LAB · 작은 발견의 기록</title><meta name="description" content="오늘의 경험과 활동 후 느낌을 기록하고, 다음 주말의 작은 발견을 찾아보세요."><link rel="icon" href="data:,"><link rel="stylesheet" href="styles.css?v=20261029-c"><script src="core.js?v=20261029-c" defer></script><script src="app.js?v=20261029-c" defer></script></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>WEEKEND LAB · 작은 발견의 기록</title><link rel="stylesheet" href="guide.css?v=20261205-guide"><meta name="description" content="오늘의 경험과 활동 후 느낌을 기록하고, 다음 주말의 작은 발견을 찾아보세요."><link rel="icon" href="data:,"><link rel="stylesheet" href="styles.css?v=20261205-compact-hobbies"><script src="core.js?v=20261205-compact-hobbies" defer></script><script src="hobby-summary-taxonomy.js?v=20261208-vocabulary1" defer></script><script src="hobby-policy.js?v=20261205-compact-hobbies" defer></script><script src="mission-catalogs.js?v=20261208" defer></script><script src="mission-engine.js?v=20261208-generated1" defer></script><script src="mission-generation.js?v=20261208" defer></script><script src="app.js?v=20261211-output-budget1" defer></script><link rel="stylesheet" href="missions.css?v=20261207-missions"><link rel="stylesheet" href="summary.css?v=20261205-summary"><script src="hobby-summary.js?v=20261208-vocabulary1" defer></script><script src="summary-ui.js?v=20261208-vocabulary1" defer></script><link rel="stylesheet" href="home.css?v=20261207-missions"><link rel="stylesheet" href="achievements.css?v=20261207-missions"><script src="home-ui.js?v=20261208-generated1" defer></script><script src="achievements-ui.js?v=20261208-generated1" defer></script><link rel="stylesheet" href="mobile-ui.css?v=20261207-prototype-v3"></head>
 <body>
 <a class="skip" href="#content">본문으로 건너뛰기</a>
 <div class="outer-bar"><span>나를 알아가는 작은 실험실</span><span>EXPERIENCE JOURNAL</span></div>
 <div class="book">
-<header class="appbar"><button class="brand" data-go="home" aria-label="처음 화면">WEEKEND LAB<span>작은 발견을 모으는 곳</span></button><div class="bar-right"><span id="today-label"></span><button class="back" id="back" hidden>← 뒤로가기</button></div></header>
+<header class="appbar"><button class="brand" data-go="home" aria-label="처음 화면">WEEKEND LAB</button><div class="bar-right"><span class="app-tag">나의 취미생활</span><span id="today-label"></span></div></header>
 <div id="storage-warning" class="warning" role="alert" hidden><p id="storage-message"></p><button id="retry-storage" class="secondary">다시 불러오기</button></div>
 <p id="status" role="status" aria-live="polite"></p>
 <main id="content">
+<button class="back" id="back" hidden>← 뒤로가기</button>
 <section id="home" class="page">
- <div class="paper-hero"><p class="eyebrow">A LITTLE DISCOVERY, EVERY DAY</p><h1 tabindex="-1">오늘은 어떤<br>작은 발견을 했나요?</h1><p class="intro">좋았던 경험도, 조금 낯설었던 경험도.<br>하나씩 모아 다음 주말의 힌트로 남겨요.</p><span class="margin-note">나의 취향을 찾아가는 기록</span></div>
+ <div class="paper-hero"><p class="eyebrow">A LITTLE DISCOVERY, EVERY DAY</p><h1 tabindex="-1">오늘을 남기고,<br>취미를 발견해요.</h1><p class="intro">좋았던 경험도, 조금 낯설었던 경험도.<br>하나씩 모아 다음 주말의 힌트로 남겨요.</p><span class="margin-note">나의 취향을 찾아가는 기록</span></div>
  <div class="home-actions">
-  <button class="entry-card primary" id="today-action" aria-label="오늘 기록하기"><span class="number">01 / CAPTURE</span><span class="card-title">오늘의 경험을<br>기록하기</span><span class="card-detail">무엇을 했고, 활동 뒤에 어떤 느낌이 남았는지</span><span class="arrow">↗</span></button>
+  <button class="entry-card primary" id="today-action" aria-label="오늘 기록하기"><span class="number">01 / CAPTURE</span><span class="card-title">오늘의 경험을<br>기록하기</span><span class="card-detail">오늘 한 활동과 짧은 평가만 남겨보세요.</span><span class="arrow">↗</span></button>
   <button class="entry-card" data-go="weekly" aria-label="이번 주 기록 보기"><span class="number">02 / LOOK BACK</span><span class="card-title">이번 주<br>기록 보기</span><span class="card-detail" id="week-count"></span><span class="arrow">↗</span></button>
-  <button class="entry-card" data-go="recs" aria-label="주말 취미 추천"><span class="number">03 / EXPLORE</span><span class="card-title">다음 경험<br>찾아보기</span><span class="card-detail">내 기록을 힌트로 고르는 주말 취미</span><span class="arrow">↗</span></button>
+  <button class="entry-card" data-go="recs" aria-label="취미찾기"><span class="number">03 / EXPLORE</span><span class="card-title">다음 경험<br>찾아보기</span><span class="card-detail">내 기록을 힌트로 고르는 주말 취미</span><span class="arrow">↗</span></button>
+  <button class="entry-card" data-go="plans" aria-label="해볼 활동"><span class="number">04 / TRY NEXT</span><span class="card-title">찜한 활동<br>다시 보기</span><span class="card-detail">선택한 추천을 해본 뒤 후기를 남겨요</span><span class="arrow">↗</span></button>
  </div>
  <div class="home-foot"><span>잘한 하루가 아니어도 괜찮아요.</span><span>남겨 둔 경험은 다음 선택의 힌트가 돼요.</span></div>
 </section>
 <section id="write" class="page" hidden>
- <div class="paper-hero compact"><p class="eyebrow">CAPTURE / <time id="record-date"></time></p><h1 tabindex="-1">오늘의 작은 발견을<br>남겨 볼까요?</h1></div>
+ <div class="paper-hero compact"><p class="eyebrow">활동 날짜 · <time id="record-date"></time></p><h1 tabindex="-1">오늘의 기록</h1></div>
  <form id="record-form" class="record-body" novalidate>
   <div class="form-section"><label class="field-label" for="note">오늘 한 활동</label><p id="note-help">오늘 무엇을 해 보았나요?</p><textarea id="note" placeholder="예: 동네 독립서점에서 북토크를 들었다." aria-describedby="note-help" required rows="3"></textarea></div>
-  <fieldset class="form-section"><legend>활동 후 기분 <span>· 여러 개 선택</span></legend><p>이 활동을 하고 난 뒤에는 어떤 느낌이 남았나요?</p><div id="mood-groups"></div></fieldset>
-  <fieldset class="form-section"><legend>이 경험은 어땠나요?</legend><p>한 가지 평가를 고르면 다음 추천의 힌트가 됩니다.</p><div id="ratings" class="ratings"></div></fieldset>
+  <div class="form-section" id="review-section" hidden><label class="field-label" for="outcome-date">경험한 날짜</label><input id="outcome-date" type="date"><div hidden><label for="review">이전 활동 후기</label><textarea id="review" rows="3"></textarea></div></div>
+  <fieldset class="form-section"><legend>해보니 어땠나요?</legend><p>하나만 골라주세요.</p><div id="ratings" class="ratings"></div><p class="privacy">‘정말 별로였어요’로 평가한 취미는 추천에서 제외해요. 같은 취미의 가장 최근 활동일 평가를 기준으로 해요.</p></fieldset>
+  <details id="hobby-details" class="form-section"><summary>취미 연결 확인·수정 (선택)</summary><label class="field-label" for="hobby-key">이 활동의 취미 이름</label><input id="hobby-key" maxlength="100" placeholder="예: 복싱"><p class="privacy">이름이 다른 같은 취미를 연결해요. 모호한 활동을 최저 평가할 때만 취미 이름 확인이 필요해요.</p></details>
   <p id="form-error" class="error" role="alert"></p>
-  <div class="form-actions"><button type="button" class="text-button" data-go="home">이번에는 남기지 않기</button><button type="submit" class="accent">오늘의 기록 저장 →</button></div>
-  <p class="privacy">하루에 하나의 기록을 남겨요. 같은 날짜를 다시 저장하면 기존 기록이 수정됩니다.</p>
+  <div class="form-actions"><button type="button" class="text-button" data-go="home">이번에는 남기지 않기</button><button type="submit" class="accent" id="record-submit">오늘의 기록 저장 →</button></div>
+  <p class="privacy" id="record-privacy">하루에 하나의 기록을 남겨요. 같은 날짜를 다시 저장하면 기존 기록이 수정됩니다.</p>
  </form>
 </section>
 <section id="weekly" class="page" hidden>
- <div class="page-body"><p class="eyebrow">LOOK BACK / MY WEEK</p><div class="heading-row"><h1 tabindex="-1">이번 주의 작은 발견</h1><span id="week-range" class="date-range"></span></div><p class="intro">기록한 경험을 다시 읽으며, 다음에 이어갈 마음을 찾아보세요.</p><div id="week-days" class="week-days"></div><div id="record-list" class="memory-list"></div><div class="bottom-actions"><span>이번 기록에서 다음 경험으로.</span><button class="accent" data-go="recs">주말 취미 추천</button></div></div>
+ <div class="page-body"><p class="eyebrow">LOOK BACK / MY WEEK</p><div class="heading-row"><h1 tabindex="-1">기록 보기</h1><div class="week-heading-actions"><span id="week-range" class="date-range"></span><button class="secondary" id="current-week">오늘</button></div></div><p class="intro">기록한 경험을 다시 읽으며, 다음에 이어갈 마음을 찾아보세요.</p><div class="week-nav" aria-label="주간 기록 이동"><button class="week-arrow" id="previous-week" aria-label="이전 주">&lt;</button><div id="week-days" class="week-days"></div><button class="week-arrow" id="next-week" aria-label="다음 주">&gt;</button></div><div id="record-list" class="memory-list"></div><div class="bottom-actions"><span>이번 기록에서 다음 경험으로.</span><button class="accent" data-go="recs">취미찾기</button></div></div>
 </section>
+<section id="plans" class="page" hidden><div class="page-body"><p class="eyebrow">TRY NEXT / MY PLANS</p><h1 tabindex="-1">찜한 활동</h1><p class="intro">담아둔 활동과 내가 시작한 도전을 이어가요.</p><div class="mission-tabs" role="tablist" aria-label="찜한 활동 종류"><button type="button" role="tab" data-saved-tab="activities" aria-selected="true">해볼 활동</button><button type="button" role="tab" data-saved-tab="missions" aria-selected="false">미션 도전</button></div><div id="mission-progress"></div><div id="plans-list" class="memory-list"></div></div></section>
+<section id="followup" class="page" hidden><div class="paper-hero compact"><p class="eyebrow">EXPERIENCE / FOLLOW-UP</p><h1 tabindex="-1"><span id="followup-title"></span>,<br>어떠셨나요?</h1></div><form id="followup-form" class="record-body" novalidate><p>해봤어요 · 날짜와 후기를 남기면 그 날짜의 기록 입력 화면으로 이어집니다.</p><div class="form-section"><label class="field-label" for="followup-date">경험한 날짜</label><input id="followup-date" type="date" required></div><div class="form-section"><label class="field-label" for="followup-review">짧은 후기</label><textarea id="followup-review" rows="3" required placeholder="이 활동을 해보니 어떤 점이 기억에 남았나요?"></textarea></div><p id="followup-error" class="error" role="alert"></p><button type="submit" class="accent">주간 기록에 저장</button></form></section>
 <section id="recs" class="page" hidden>
- <div class="paper-hero compact"><p class="eyebrow">EXPLORE / NEXT WEEKEND</p><h1 tabindex="-1">다음에는 이런<br>작은 발견 어때요?</h1><p class="intro" id="recommend-summary"></p></div>
- <div class="page-body"><p class="disclosure">로컬 규칙 기반 활동 아이디어입니다. AI 분석이나 실시간 행사 정보가 아니에요.</p><div class="section-heading"><div><span class="eyebrow">COLLECTION A</span><h2>익숙한 취향에서 한 걸음</h2></div><button class="secondary" id="refresh-a">A 새로고침</button></div><div id="a" class="recommendations"></div><div class="section-heading"><div><span class="eyebrow">COLLECTION B</span><h2>다른 경험에도 눈길을</h2></div><button class="secondary" id="refresh-b">B 새로고침</button></div><div id="b" class="recommendations"></div></div>
+ <div class="paper-hero compact"><h1 tabindex="-1">취미찾기</h1></div>
+ <div class="page-body"><div class="ai-panel">
+ <div class="hobby-tabs" role="tablist" aria-label="추천 종류"><button role="tab" id="tab-a" aria-controls="ai-a" aria-selected="true" tabindex="0" data-category="a">취향에 맞게</button><button role="tab" id="tab-b" aria-controls="ai-b" aria-selected="false" tabindex="-1" data-category="b">새로운 발견</button></div>
+ <p id="ai-error" class="error" role="alert"></p><p id="ai-filter-notice" class="privacy" role="status"></p>
+ <div id="ai-results" hidden><div id="ai-a" role="tabpanel" aria-labelledby="tab-a" class="recommendations"></div><div id="ai-b" role="tabpanel" aria-labelledby="tab-b" class="recommendations" hidden></div></div>
+ <div class="ai-actions"><button class="accent" id="ai-request" type="button" disabled>AI 추천받기</button><button class="secondary" id="ai-regenerate" type="button" hidden>새 추천 만들기</button></div>
+ <details id="ai-information" open><summary>AI 안내·설정</summary><p class="disclosure" id="ai-disclosure">연결 확인 중에는 기록을 전송하지 않아요.</p><p id="ai-usage" class="privacy" role="status"></p><button class="text-button" id="ai-reset" type="button" hidden>AI 추천 데이터 지우기</button></details>
+ </div></div>
 </section>
+<section id="ai-choices" class="page" hidden><div class="paper-hero compact"><p id="choice-source-label" hidden></p><h1 tabindex="-1" id="ai-choice-topic"></h1><p class="intro">원하는 활동을 선택하세요.</p></div><div class="page-body"><div id="ai-choices-list" class="recommendations"></div><form id="ai-custom-form" class="ai-custom" novalidate><h2>직접 정할게요</h2><label class="field-label" for="ai-custom-input">직접 정한 활동</label><input id="ai-custom-input" placeholder="예: 동네 공연 보러 가기" required><p id="ai-custom-error" class="error" role="alert"></p><button type="submit" class="accent">이 활동으로 시작하기</button></form></div></section>
 <section id="plan" class="page" hidden>
- <div class="paper-hero compact"><p class="eyebrow">EXPLORE / FIND YOUR PLACE</p><h1 tabindex="-1" id="chosen-title"></h1><p class="intro">어느 동네에서 시작해 볼까요?</p></div><form id="region-form" class="page-body narrow" novalidate><label for="region" class="field-label">찾아볼 지역</label><input id="region" placeholder="예: 성북구" autocomplete="address-level2" required><p class="privacy">지역과 선택한 활동을 조합해 외부 검색 링크를 만들어요.</p><p id="region-error" class="error" role="alert"></p><button class="accent" type="submit">이 지역에서 찾기</button></form>
+ <div class="paper-hero compact"><p class="eyebrow">FIRST EXPERIENCE / 작은 시작</p><h1 tabindex="-1" id="chosen-title"></h1><p class="intro">처음 해보는 당신을 위한 작은 가이드</p></div>
+ <div class="page-body guide-body"><div id="guide-content"></div><p id="guide-unavailable" class="empty" hidden>이 활동의 첫 체험 가이드는 제공되지 않았어요. 직접 정한 활동이나 이전에 찜한 활동에는 가이드가 없을 수 있어요.</p><p class="privacy">AI가 만든 시작 안내예요. 도구 사용법과 자신의 건강 상태를 확인하고, 위험하거나 전문 지도가 필요한 활동은 전문가의 도움을 받아 주세요.</p><section id="guide-missions" class="mission-card"></section><p id="guide-error" class="error" role="alert"></p><button id="guide-save" class="accent" type="button">찜한 활동에 담기</button></div>
 </section>
-<section id="results" class="page" hidden>
- <div class="page-body"><p class="eyebrow">EXPLORE / SEARCH LINKS</p><h1 tabindex="-1">경험을 시작할 단서</h1><p id="search-query" class="intro"></p><p class="disclosure">실시간 검색 결과가 아닙니다. 아래 링크에서 실제 운영 여부, 일정과 비용을 직접 확인해 주세요.</p><div id="search-links" class="search-links"></div><button class="text-button" data-go="plan">← 지역 다시 고르기</button></div>
-</section>
-</main>
-<footer><span>WEEKEND LAB</span><span>기록은 이 브라우저에만 저장됩니다. 공용 기기 사용에 주의하세요.</span></footer>
+<section id="missions" class="page" hidden><div class="page-body" id="missions-content"></div></section>
+<section id="mission-detail" class="page" hidden><div class="page-body" id="mission-detail-content"></div></section>
+<section id="mission-result" class="page" hidden><div class="page-body" id="mission-result-content"></div></section>
+</main><nav class="bottom-nav" aria-label="주요 메뉴"><button data-go="home">홈</button><button data-go="write">오늘 기록</button><button data-go="weekly">기록 보기</button><button data-go="recs">취미찾기</button><button data-go="plans">찜한 활동</button></nav>
+<footer><span>WEEKEND LAB</span><span>기록은 이 브라우저에만 저장돼요. 브라우저 데이터를 지우면 기록도 사라집니다.</span></footer>
 </div><noscript>기록과 화면 이동을 사용하려면 JavaScript를 켜 주세요.</noscript>
 </body></html>

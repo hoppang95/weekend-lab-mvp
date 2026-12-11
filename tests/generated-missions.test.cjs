@@ -1,0 +1,28 @@
+const {test}=require('node:test');const assert=require('node:assert/strict');const M=require('../mission-engine.js'),P=require('../hobby-policy.js');
+const fixture=(name='종이접기')=>({version:1,hobbyKey:P.hobbyKey(name),hobbyName:name,levels:['easy','medium','hard'].map(id=>({id,missions:[0,1,2].map(i=>({title:`${name} ${id} ${i}`,description:'집의 도구로 모양을 비교해요.',steps:['도구를 준비해요.','모양을 만들어 비교해요.'],materials:['집에 있는 종이'],tips:['무리하지 말고 쉬어요.']}))}))});exports.fixture=fixture;
+const K=require('../mission-catalogs.js'),contract=require('./fixtures/mission-safety-contract.json');
+for(const hazard of contract.hazards)for(const field of ['title','description','steps','materials','tips','recipe'])test(`rejects ${hazard.name} in ${field} at result and storage boundaries`,()=>{
+ const result=fixture(),catalog=K.create(result,result.hobbyKey),task=result.levels[0].missions[0],stored=catalog.levels[0].missions[0];
+ const change=field==='recipe'?{steps:hazard.steps,materials:hazard.materials}:{[field]:['title','description'].includes(field)?hazard.activity:[hazard.activity,'비교해요.']};
+ Object.assign(task,change);Object.assign(stored,change);
+ assert.equal(K.validResult(result,result.hobbyKey),false);assert.equal(K.validate(catalog),false);
+ const s=store(),raw=JSON.stringify({version:1,catalogs:[catalog]});s.setItem(K.KEY,raw);
+ assert.ok(K.read(s).error);assert.deepEqual(K.read(s).catalogs,[]);assert.equal(s.getItem(K.KEY),raw);
+ const empty=store();assert.equal(K.save(empty,catalog).ok,false);assert.equal(empty.getItem(K.KEY),null);
+});
+for(const pair of contract.titlePairs)test(`NFKC lower title contract ${JSON.stringify(pair.titles)}`,()=>{
+ const result=fixture();pair.titles.forEach((title,i)=>result.levels[0].missions[i].title=title);
+ assert.equal(K.validResult(result,result.hobbyKey),pair.valid);
+ if(pair.valid)assert.equal(K.validate(K.create(result,result.hobbyKey)),true);
+ else assert.throws(()=>K.create(result,result.hobbyKey));
+});
+for(const activity of contract.ordinaryActivities)test(`ordinary activity remains usable: ${activity}`,()=>{
+ const result=fixture();result.levels[0].missions[0].description=activity;
+ assert.equal(K.validResult(result,result.hobbyKey),true);assert.equal(K.validate(K.create(result,result.hobbyKey)),true);
+});
+const store=()=>{const map=new Map();return {getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v),map}};
+test('generated catalog store exports strict validation and immutable first-hobby merge',()=>{const K=require('../mission-catalogs.js'),s=store(),a=K.create(fixture(),'종이접기');assert.equal(K.validate(a),true);assert.equal(K.save(s,a).ok,true);const b=K.create(fixture(),'종이접기');assert.equal(K.save(s,b).catalog.id,a.id);assert.equal(K.save(s,K.create(fixture('뜨개질'),'뜨개질')).ok,true);assert.equal(K.read(s).catalogs.length,2);const read=K.read(s);read.catalogs[0].name='변조';assert.equal(K.read(s).catalogs[0].name,'종이접기');});
+test('catalog fails closed on bad schemas, target mismatch, duplicate tasks, corruption and quota',()=>{const K=require('../mission-catalogs.js');for(const change of [x=>x.levels.pop(),x=>x.levels[0].missions.pop(),x=>x.levels[0].missions[0].tips=[],x=>x.levels[0].missions[0].extra=true,x=>x.levels[1].missions[0].title=x.levels[0].missions[0].title,x=>x.hobbyName='수영']){const f=fixture();change(f);assert.throws(()=>K.create(f,'종이접기'));}const s=store(),a=K.create(fixture(),'종이접기');s.setItem(K.KEY,'{bad');assert.ok(K.read(s).error);assert.equal(K.save(s,a).ok,false);assert.equal(s.getItem(K.KEY),'{bad');assert.equal(K.save({getItem:()=>null,setItem(){throw Error('quota')}},a).ok,false);});
+test('source links persist manual confirmation without modifying plans and reject corrupt or oversized stores',()=>{const K=require('../mission-catalogs.js'),s=store(),a=K.create(fixture(),'종이접기'),source={id:'ordinary',activityName:'나만의 작은 시간',recommendedAt:'2026-01-01',outcome:null};const original=JSON.stringify(source);assert.equal(K.save(s,a,source).ok,true);assert.equal(K.read(s).links[0].sourceIdentity,K.sourceIdentity(source));assert.equal(JSON.stringify(source),original);const replacement=K.create(fixture(),'종이접기');assert.equal(K.save(s,replacement,{...source,id:'ordinary-2'}).catalog.id,a.id);assert.equal(K.read(s).links.length,2);const raw=s.getItem(K.KEY),corrupt={...JSON.parse(raw),links:null};s.setItem(K.KEY,JSON.stringify(corrupt));assert.ok(K.read(s).error);assert.equal(K.save(s,a).ok,false);s.setItem(K.KEY,' '.repeat(K.MAX_RAW+1));assert.ok(K.read(s).error);assert.equal(K.save(s,a).ok,false);s.setItem(K.KEY,JSON.stringify({version:1,catalogs:[a]}));assert.deepEqual(K.read(s).links,[]);assert.equal(s.getItem(K.KEY),JSON.stringify({version:1,catalogs:[a]}));});
+
+test('bound engine resolves exact generated identity and unlocks each hobby independently without global mutation',()=>{const K=require('../mission-catalogs.js'),a=K.create(fixture(),'종이접기'),b=K.create(fixture('뜨개질'),'뜨개질'),engine=M.withCatalogs([a,b]);const mission=engine.getMission(a.levels[0].missions[0].id);assert.equal(M.getMission(mission.id),null);const meta={version:1,catalogVersion:1,catalogId:a.id,hobbyKey:a.key,missionId:mission.id,difficulty:'easy'};assert.equal(engine.validMetadata(meta),true);assert.equal(engine.validMetadata({...meta,catalogId:b.id}),false);const row={id:'attempt',mission:meta,missionCompletedAt:new Date().toISOString(),outcome:{date:'2026-01-02',feedbackVersion:2,rating:'좋았어요',hobbyKey:a.key}};assert.equal(engine.isUnlocked([row],a.levels[1].missions[0].id),true);assert.equal(engine.isUnlocked([row],b.levels[1].missions[0].id),false);assert.equal(engine.isUnlocked([row],'medium-plant'),false);assert.equal(engine.progress([row])[0].hobbyKey,a.key);});

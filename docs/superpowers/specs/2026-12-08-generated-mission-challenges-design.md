@@ -1,0 +1,28 @@
+# Saved hobby → generated mission challenge design
+
+## User-approved intent
+The user asked to implement the just-described feature: an ordinary saved hobby offers `이 취미로 미션 도전 만들기`; reuse the current AI provider, generate difficulty-based missions only on explicit action, freeze them, then use existing mission/save/record/badge progression. General recommendation requests must not generate mission catalogs.
+
+## User-visible contract
+- Keep five bottom destinations and latest mobile styling. Ordinary saved activities, completed records and curated drawing remain intact.
+- On an ordinary saved card show `이 취미로 미션 도전 만들기`. Confirm the target hobby in an inline form/dialog (prefill explicit/canonical hobby; require manual name when unknown). Clearly disclose selected hobby/activity transmission to the configured provider, usage/cost and possible wait BEFORE a billable action. Submit `미션 만들기` triggers generation; cancel/browsing do not call AI.
+- For a hobby with a curated or already-generated catalog show `미션 도전 보기` instead and reuse it; never silently regenerate or replace definitions with earned progress. Multiple saved activities of one canonical hobby share one challenge.
+- Generate 쉬움/보통/어려움, exactly three selectable concrete tasks each. Difficulty means actual task complexity, not curriculum; ONE completion earns a badge and unlocks next difficulty in that hobby only. Preserve repeat attempts, no duplicate difficulty badges, no automatic mission bookmark/completion. The ordinary source bookmark remains ordinary.
+- Persist the catalog successfully before opening it or claiming success. Show loading and disable duplicate submissions; failure/timeout/malformed data/quota/corrupt storage shows a recoverable error, no synthetic fallback or automatic retry. Returning to saved cards retains status/error visibility without changing user data.
+- Generated hobby appears under Saved → Mission challenge; individual tasks appear only when explicitly bookmarked. Reopen/reload/home resume/achievements/source records work without another model request. Removing the source bookmark must not erase the challenge or completed history.
+
+## Architecture (implementation defaults, not separate user promises)
+- Reuse provider/secret handling, loopback/Origin/body protections and Sophie all-tools-disabled check for a separate `/api/missions` endpoint. Never expose credentials or change Sophie config. Send only selected hobby key/name and saved activity text, not the whole journal.
+- A strict versioned schema: exactly 3 levels (`easy`, `medium`, `hard`), 3 tasks per level; bounded non-empty names/descriptions/steps/materials/tips; distinct tasks; target hobby must match the request. Backend and browser validate independently. Assign stable collision-free catalog/task IDs in application code rather than trusting model IDs. Preserve curated drawing version1 IDs unchanged.
+- New bounded `weekend-mission-catalogs` storage, separate from derived recommendation cache. Validated catalog definitions are immutable. Re-read/merge on save, reuse first existing canonical hobby catalog, protect concurrent unrelated additions. Fail closed on corruption; quota failure never activates unsaved definitions. No automatic migration/deletion/replacement of existing stores.
+- Keep mission engine pure. Extend with a bound catalog-context API or optional validated catalog argument, preserving old default curated APIs/tests. No storage/network on import and no unscoped process-global registry mutation. Resolve all modules (app/home/achievements) against the same persisted definitions and show errors rather than false zero counts for damaged catalogs.
+- Stable generated metadata identifies exact catalog/version/task; unknown or tampered identities cannot award. Group accepted attempts, unlocks and difficulty badges by canonical hobby/catalog, not difficulty alone. Audit existing `[0]`/hardcoded drawing references in submit, unlock, notices and resume. Another hobby's easy badge must not unlock this hobby's medium.
+- Keep existing source records/unknown fields/unfavorite policy/history/draft protections. Reload and browser back/forward carry generated identity correctly; stale/deleted/changed forms must fail rather than record against a different mission.
+
+## Safety and scope
+Generation prompt treats names/activity text as untrusted data, requests safe low-cost beginner-accessible tasks, disallows dangerous escalation, required purchase, professional/medical claims and invented places/schedules. Higher difficulty must mean complexity, not unsafe exertion. Include safety tips and clear AI-generated disclosure; structural validation does not certify domain safety. Refuse obviously hazardous requests or unsafe returned content with an honest retry/unavailable message rather than fabricate safe-looking alternatives. Tests cover representative risky/injected input and preserve instructions/tool restrictions.
+
+No retrospective linking, regeneration/version replacement UI, public deployment, login/sync, actual user storage edits, profile/config changes or live billable test calls in this implementation. Actual live generation quality is unverified until separately consented.
+
+## Acceptance
+Synthetic non-drawing saved hobby → explicit generation → validated persisted tasks → choose/save easy → record once → correct hobby badge/medium unlock → reload → same definitions → home/saved resume → achievements → correct dated source. Curated drawing progress remains identical and other hobbies stay locked independently. Also exercise failure, concurrency, corruption, duplicate-click, cancellation and 320/390px layouts.

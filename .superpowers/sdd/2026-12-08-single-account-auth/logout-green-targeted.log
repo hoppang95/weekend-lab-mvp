@@ -1,0 +1,26 @@
+✔ auth fixture waits past empty ready handoff (612.643524ms)
+✔ auth fixture waits past partial ready handoff (702.10085ms)
+✔ late recommend is aborted/discarded after logout without storage mutations or replay (8160.061742ms)
+✔ late recommend is aborted/discarded after expiry without storage mutations or replay (2331.578045ms)
+✔ late missions is aborted/discarded after logout without storage mutations or replay (2168.838821ms)
+✔ late missions is aborted/discarded after expiry without storage mutations or replay (2136.497456ms)
+✔ second tab logout hides active UI and expiry focus does not replay AI (4636.232996ms)
+✔ real login form accepts fixture credential with no AI request or token in storage (3641.608291ms)
+✔ validation started AFTER logout (focus) cannot reactivate UI or AI (7293.019187ms)
+✔ validation started AFTER logout (pageshow) cannot reactivate UI or AI (1927.737334ms)
+✔ validation started AFTER logout (validate) cannot reactivate UI or AI (1698.608357ms)
+✔ failed logout http500 at 320 stays locked across tabs/reload/back and explicitly retries (3920.215962ms)
+✔ failed logout http500 at 390 stays locked across tabs/reload/back and explicitly retries (4517.172306ms)
+✔ failed logout network at 320 stays locked across tabs/reload/back and explicitly retries (5132.046002ms)
+✔ failed logout network at 390 stays locked across tabs/reload/back and explicitly retries (2573.529919ms)
+✔ olive login is accessible at 320/390, has no prefilled password and reports generic errors (8300.920749ms)
+✔ login/logout preserves browser records and revalidation prevents back navigation disclosure (1652.430992ms)
+✔ late session validation cannot uncover logged-out UI while logout request is pending (7058.56149ms)
+ℹ tests 18
+ℹ suites 0
+ℹ pass 18
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 29473.357979
