@@ -15,10 +15,14 @@ class ProviderUnavailable(RuntimeError):
     """OpenAI rejected the request or returned an invalid response."""
 
 
+class ProviderOutputLimit(RuntimeError):
+    """The provider exhausted its output budget before completing JSON."""
+
+
 class OpenAIClient:
-    def __init__(self, *, api_key: str, model: str, base_url: str = 'https://api.openai.com/v1/responses'):
+    def __init__(self, *, api_key: str, model: str, base_url: str = 'https://api.openai.com/v1/responses', provider: str = 'openai'):
         self._server = SimpleNamespace(
-            provider='openai', api_key=api_key, model=model,
+            provider=provider, api_key=api_key, model=model,
             api_url=base_url,
         )
 
@@ -31,6 +35,8 @@ class OpenAIClient:
     def _request(self, operation, data: dict) -> dict:
         try:
             return operation(self._server, data)
+        except ai_server.ProviderOutputLimit:
+            raise ProviderOutputLimit() from None
         except ValueError as error:
             if str(error) == 'provider_timeout':
                 raise ProviderTimeout() from None

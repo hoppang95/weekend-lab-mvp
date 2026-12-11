@@ -1,5 +1,6 @@
 """Loopback-only static server and opt-in AI recommendation proxy."""
 import json
+from copy import deepcopy
 
 import ai_missions as missions
 import mimetypes
@@ -199,6 +200,33 @@ INSTRUCTIONS = (
 )
 
 
+class ProviderOutputLimit(ValueError):
+    """An unfinished provider response must never be parsed or saved."""
+
+
+def compact_output_schema():
+    """Keep all 6 topics and 18 guides while bounding their verbosity."""
+    schema = deepcopy(OUTPUT_SCHEMA)
+    schema['properties']['summary']['maxLength'] = 300
+    for group in ('a', 'b'):
+        schema['properties'][group].update(minItems=3, maxItems=3)
+        fields = schema['properties'][group]['items']['properties']
+        for field, maximum in [('name', 30), ('description', 70), ('reason', 100), ('hobbyKey', 30)]:
+            fields[field]['maxLength'] = maximum
+        fields['variants']['items']['maxLength'] = 40
+        fields['variantHobbyKeys']['items']['maxLength'] = 30
+        guide = fields['guides']['items']['properties']
+        guide['activityName']['maxLength'] = 40
+        guide['introduction']['maxLength'] = 70
+        guide['steps']['maxItems'] = 2
+        guide['steps']['items']['properties']['title']['maxLength'] = 20
+        guide['steps']['items']['properties']['description']['maxLength'] = 80
+        for field, maximum in [('materials', 2), ('tips', 1)]:
+            guide[field]['maxItems'] = maximum
+            guide[field]['items']['maxLength'] = 70
+    return schema
+
+
 def check_sophie_toolsets(server):
     """Fail closed before disclosing journal text to a tool-capable agent."""
     req = Request(server.api_url.removesuffix('/responses') + '/toolsets',
@@ -227,6 +255,15 @@ def request_provider(server, data):
         payload['text'] = {'format': {'type': 'json_schema', 'name': 'weekend_recommendations',
                                       'strict': True, 'schema': OUTPUT_SCHEMA}}
         payload['max_output_tokens'] = 16000
+        if server.provider == 'openrouter':
+            payload['reasoning'] = {'enabled': False}
+            payload['text']['format']['schema'] = compact_output_schema()
+            payload['instructions'] += (
+                ' Keep the complete JSON concise: summary at most 300 characters; '
+                'each guide has exactly 2 short actionable steps, 1–2 materials and 1 safety tip. '
+                'Respect every schema string limit. Do not omit any topic, variant or guide. '
+                'Return only JSON matching this schema: ' + json.dumps(payload['text']['format']['schema'], separators=(',', ':'))
+            )
     req = Request(server.api_url, data=json.dumps(payload, ensure_ascii=False).encode('utf-8'),
                   headers={'Authorization': 'Bearer ' + server.api_key, 'Content-Type': 'application/json'})
     try:
@@ -237,6 +274,9 @@ def request_provider(server, data):
         if len(raw) > 2_000_000:
             raise ValueError('upstream response too large')
         output = json.loads(raw)
+        if (output.get('status') == 'incomplete' and
+                (output.get('incomplete_details') or {}).get('reason') in {'max_output_tokens', 'length'}):
+            raise ProviderOutputLimit('provider_output_limit')
         if output.get('status') != 'completed':
             raise ValueError('incomplete')
         if any(part.get('type') == 'refusal' for msg in output.get('output', []) if msg.get('type') == 'message'
@@ -255,6 +295,8 @@ def request_provider(server, data):
             raise ValueError('missing usage')
         filtered = {group: [topic for topic in result[group] if not topic_blocked(topic, data['excludedHobbies'])] for group in ('a', 'b')}
         return {**result, **filtered, 'policyVersion': 3, 'filtered': any(len(filtered[g]) < 3 for g in ('a', 'b')), 'usage': tokens}
+    except ProviderOutputLimit:
+        raise
     except HTTPError as exc:
         exc.close()
         raise ValueError('provider_unavailable') from exc
@@ -365,6 +407,8 @@ class Handler(BaseHTTPRequestHandler):
         except ValueError as exc:
             if str(exc) == 'provider_timeout':
                 self._json(504, {'error': 'provider_timeout'})
+            elif isinstance(exc, ProviderOutputLimit):
+                self._json(502, {'error': 'provider_output_limit'})
             else:
                 self._json(502, {'error': 'provider_unavailable'})
             return

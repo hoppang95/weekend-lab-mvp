@@ -18,11 +18,36 @@ async function setup({records=[actual,demo],plans=[completed],response=result(),
  await page.clock.install({time:new Date('2026-10-29T09:00:00+09:00')});
  await page.route('**/api/provider',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({provider:provider()})}));
  await page.route('**/api/recommend',async route=>{const body=route.request().postDataJSON();requests.push(body);if(handler)return handler(route,body);await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(response)});});
- await page.goto(base);return {page,context,requests};
+ await page.goto(base,{waitUntil:'load',timeout:10000});return {page,context,requests};
 }
 async function openAI(page){await page.locator('nav [data-go=recs]').click();await page.getByRole('button',{name:'AI 추천받기',exact:true}).click();await page.locator('#ai-a h3').first().waitFor();}
 
 test('provider timeout explains delayed generation without automatically retrying or saving',async()=>{const{page,context,requests}=await setup({handler:route=>route.fulfill({status:504,contentType:'application/json',body:JSON.stringify({error:'provider_timeout'})})});try{await page.locator('nav [data-go=recs]').click();await page.getByRole('button',{name:'AI 추천받기',exact:true}).click();await page.waitForFunction(()=>document.getElementById('ai-error').textContent.includes('시간'));assert.match(await page.locator('#ai-error').innerText(),/자동으로 재요청하지/);assert.equal(requests.length,1);assert.equal(await page.evaluate(()=>localStorage.getItem('weekend-ai-cache')),null);}finally{await context.close()}});
+test('output truncation explains failure, preserves saved state and allows manual recovery',async()=>{
+ let truncate=true;
+ const {page,context,requests}=await setup({handler:route=>route.fulfill({status:truncate?502:200,contentType:'application/json',body:JSON.stringify(truncate?{error:'provider_output_limit'}:result())})});
+ try{
+  const before=await page.evaluate(()=>({records:localStorage.records,plans:localStorage['weekend-plans']}));
+  await page.locator('nav [data-go=recs]').click();
+  await page.getByRole('button',{name:'AI 추천받기',exact:true}).click();
+  await page.waitForFunction(()=>document.getElementById('ai-error').textContent.includes('출력 한도'));
+  assert.match(await page.locator('#ai-error').innerText(),/자동으로 재요청하지/);
+  assert.equal(requests.length,1);
+  assert.equal(await page.evaluate(()=>localStorage.getItem('weekend-ai-cache')),null);
+  assert.deepEqual(await page.evaluate(()=>({records:localStorage.records,plans:localStorage['weekend-plans']})),before);
+  assert.equal(await page.locator('#ai-request').isEnabled(),true);
+  truncate=false;
+  await page.getByRole('button',{name:'AI 추천받기',exact:true}).click();
+  await page.locator('#ai-a h3').first().waitFor();
+  const cache=await page.evaluate(()=>localStorage['weekend-ai-cache']);
+  truncate=true;
+  await page.getByRole('button',{name:'새 추천 만들기',exact:true}).click();
+  await page.waitForFunction(()=>document.getElementById('ai-error').textContent.includes('출력 한도'));
+  assert.equal(await page.evaluate(()=>localStorage['weekend-ai-cache']),cache);
+  assert.equal(requests.length,3);
+ }finally{await context.close();}
+});
+
 test('editing a completed activity keeps the original saved guide identity after reload',async()=>{
  const name='도자기 손으로 해보기',original=guide(name);const {page,context}=await setup({records:[],plans:[{id:'stable-guide',activityName:name,hobbyKey:'도예',category:'a',recommendedAt:'2026-10-28',outcome:null,guideVersion:1,guide:original}]});try{await page.locator('nav [data-go=plans]').click();await page.getByRole('button',{name:'해봤어요',exact:true}).click();await page.locator('#note').fill('작은 접시를 만들었다');await page.getByLabel('좋았어요',{exact:true}).check();await page.locator('#record-submit').click();await page.locator('#weekly').waitFor({state:'visible'});await page.locator('nav [data-go=plans]').click();await page.getByRole('button',{name:'가이드 보기',exact:true}).click();await page.locator('#guide-content').waitFor({state:'visible'});await page.reload();await page.locator('#guide-content').waitFor({state:'visible'});const p=await page.evaluate(()=>JSON.parse(localStorage['weekend-plans'])[0]);assert.equal(p.id,'stable-guide');assert.equal(p.activityName,'작은 접시를 만들었다');assert.deepEqual(p.guide,original);assert.equal(await page.locator('#chosen-title').innerText(),name);}finally{await context.close();}
 });

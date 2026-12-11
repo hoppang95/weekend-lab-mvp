@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, Request
 
 from api.lib.config import openrouter
 from api.lib.http import json_response
-from api.lib.openai_client import OpenAIClient, ProviderTimeout, ProviderUnavailable
+from api.lib.openai_client import OpenAIClient, ProviderTimeout, ProviderUnavailable, ProviderOutputLimit
 from api.routes.state import body_within_limit, json_content_type, same_origin
 
 router = APIRouter()
@@ -15,7 +15,7 @@ router = APIRouter()
 
 def get_openai_client() -> OpenAIClient:
     config = openrouter()
-    return OpenAIClient(api_key=config.provider_api_key, model=config.provider_model, base_url='https://openrouter.ai/api/v1/responses')
+    return OpenAIClient(api_key=config.provider_api_key, model=config.provider_model, base_url='https://openrouter.ai/api/v1/responses', provider='openrouter')
 
 
 def get_ai_public_origin() -> str:
@@ -32,6 +32,8 @@ async def request_body(request: Request):
 
 
 def provider_error(error: Exception):
+    if isinstance(error, ProviderOutputLimit):
+        return json_response(502, {'error': 'provider_output_limit'})
     if isinstance(error, ProviderTimeout):
         return json_response(504, {'error': 'provider_timeout'})
     return json_response(502, {'error': 'provider_unavailable'})
@@ -55,7 +57,7 @@ async def recommend(request: Request, public_origin: str = Depends(get_ai_public
         return json_response(400, {'error': 'invalid_request'})
     try:
         return json_response(200, client.recommend(data))
-    except (ProviderTimeout, ProviderUnavailable) as error:
+    except (ProviderTimeout, ProviderUnavailable, ProviderOutputLimit) as error:
         return provider_error(error)
 
 
